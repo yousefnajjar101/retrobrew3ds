@@ -13,8 +13,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install 3DS libraries (curl, mbedtls, zlib)
-        run: dkp-pacman -Sy --noconfirm --needed 3ds-curl 3ds-mbedtls 3ds-zlib
+      - name: Check 3DS libraries (curl, mbedtls, zlib)
+        # The devkitarm image already ships these. Only hit pkg.devkitpro.org
+        # (which sometimes refuses CI runners) if one is actually missing.
+        run: |
+          if dkp-pacman -Q 3ds-curl 3ds-mbedtls 3ds-zlib citro2d citro3d; then
+            echo "all libraries present in the image"
+          else
+            dkp-pacman -Sy --noconfirm --needed 3ds-curl 3ds-mbedtls 3ds-zlib citro2d citro3d
+          fi
 
       - name: Build .3dsx
         run: |
