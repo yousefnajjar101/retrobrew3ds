@@ -1,0 +1,60 @@
+# RetroBrew 3DS
+
+A homebrew "app store" for the 3DS / New 3DS. You can browse **free, legal homebrew games** for retro consoles, download one with a single button press, and play it in mGBA or RetroArch.
+
+- **1,100+ games at launch** from [Homebrew Hub](https://hh.gbdev.io): Game Boy (637), Game Boy Color (249), Game Boy Advance (237)
+- **Ready for more consoles:** NES, SNES, Genesis, Master System, Game Gear, PC Engine, Neo Geo Pocket, WonderSwan, Atari 2600 and Lynx. A console appears in the menu once games are added for it (see "Adding NES / SNES games").
+- The game list updates itself every week through GitHub Actions
+- Works offline because a copy of the list is built into the app
+- Games are saved to `sd:/roms/<console>/`, e.g. `sd:/roms/gba/`
+
+## Controls
+
+| Button | Menu | Game list |
+|---|---|---|
+| D-Pad | move | move (L/R or Left/Right = page) |
+| A | open console | download the game |
+| B | – | back |
+| X | update game list | delete the downloaded game |
+| Y | search | search |
+| START | exit | exit |
+
+## Build it (no PC toolchain needed)
+
+1. Create a new GitHub repo called `retrobrew3ds` and upload this whole folder to it.
+2. Go to **Actions → Build RetroBrew 3DS** and wait about 2 minutes.
+3. Open the finished run and download the **retrobrew3ds** artifact. It contains:
+   - `retrobrew3ds.3dsx`: copy it to `sd:/3ds/` and open it from the Homebrew Launcher
+   - `retrobrew3ds.cia`: install it with FBI to get a home-menu icon
+4. When the build runs, the app is pointed at *your* repo's `catalog/catalog.json`, so the weekly catalog job keeps every copy up to date.
+
+To build on your own PC instead: install [devkitPro](https://devkitpro.org/wiki/Getting_Started), run `dkp-pacman -S 3ds-dev 3ds-curl 3ds-mbedtls 3ds-zlib`, then run `make`.
+
+## Playing the games
+
+| Console | Install on 3DS |
+|---|---|
+| GB / GBC / GBA | **mGBA** (via Universal-Updater), or open_agb_firm for full-speed GBA |
+| NES, SNES, Genesis, etc. | **RetroArch 3DS** with the core listed in the app |
+
+In the emulator, browse to `sd:/roms/` to find what you downloaded.
+
+## Adding NES / SNES games
+
+Homebrew Hub only covers the Game Boy family. To add other consoles, put entries in `tools/extra_sources.json`. **Only add games whose author's license or written permission allows redistribution**, and link to a download the author controls (for example their GitHub release). An entry with an empty `license_or_permission` is skipped automatically.
+
+After that, run **Actions → Refresh game catalog** (or `python3 tools/build_catalog.py`).
+
+## What's in the project
+
+```
+source/main.c       UI: menus, list, details, search, downloads
+source/net.c        HTTPS downloads (libcurl + mbedtls, cancellable, progress bar)
+source/catalog.c    game list loader + supported consoles table
+tools/build_catalog.py   builds catalog/catalog.json from Homebrew Hub
+assets/             icon, banner, CIA settings
+```
+
+Optional: put a different catalog URL on the first line of `sd:/3ds/RetroBrew/catalog_url.txt` to override the built-in one.
+
+Credits: game data comes from the Homebrew Hub databases (gbdev/database, gbadev-org/games); every game belongs to its developer. JSON parsing uses cJSON (MIT), and the CA certificates come from certifi (MPL-2.0).

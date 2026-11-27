@@ -1,0 +1,17 @@
+{
+  "_readme": "Hand-curated games for systems Homebrew Hub doesn't cover (NES, SNES, Genesis, Master System, Game Gear, PC Engine...). ONLY add games whose author's license or written permission allows free redistribution, and link to a direct-download URL the author controls (e.g. their GitHub release). system must be one of: nes, snes, md, sms, gg, pce, ngp, ws, a26, lynx. Delete the example entry before publishing.",
+  "games": [
+    {
+      "id": "nes-example-delete-me",
+      "title": "Example NES Homebrew (delete me)",
+      "developer": "Author Name",
+      "system": "nes",
+      "type": "game",
+      "date": "2024-01-01",
+      "license_or_permission": "",
+      "description": "Template entry. It is skipped because license_or_permission is empty.",
+      "url": "https://github.com/AUTHOR/REPO/releases/download/v1.0/game.nes",
+      "filename": "example.nes"
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""
+Build catalog.json for RetroBrew 3DS.
+
+Sources (all free homebrew, redistributed by their own public databases):
+  * gbdev/database        -> Game Boy / Game Boy Color   (Homebrew Hub)
+  * gbadev-org/games      -> Game Boy Advance            (Homebrew Hub)
+  * tools/extra_sources.json -> hand-curated entries for NES, SNES, Genesis, etc.
+    Only add games whose authors allow free redistribution.
+
+Usage:
+  python3 tools/build_catalog.py               # writes catalog/catalog.json
+  python3 tools/build_catalog.py --types game demo
+"""
+import argparse, json, os, subprocess, sys, tempfile, datetime, urllib.parse
+
+REPOS = [
+    # (git url, raw base, default platform if missing)
+    ("https://github.com/gbdev/database",
+     "https://raw.githubusercontent.com/gbdev/database/master/entries", "GB"),
+    ("https://github.com/gbadev-org/games",
+     "https://raw.githubusercontent.com/gbadev-org/games/master/entries", "GBA"),
+]
+
+# platform -> (system id used on the 3DS, allowed ROM extensions)
+SYSTEMS = {
+    "GB":  ("gb",  (".gb",)),
+    "GBC": ("gbc", (".gbc", ".gb", ".cgb")),
+    "GBA": ("gba", (".gba",)),
+}
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+
+
+def sparse_clone(url, dest):
+    subprocess.run(["git", "clone", "--depth", "1", "--filter=blob:none",
+                    "--no-checkout", url, dest], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["git", "-C", dest, "sparse-checkout", "set", "--no-cone",
+                    "/entries/*/game.json"], check=True)
+    subprocess.run(["git", "-C", dest, "checkout"], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def dev_name(d):
+    if isinstance(d, str):
+        return d
+    if isinstance(d, dict):
+        return d.get("name", "")
+    if isinstance(d, list):
+        return ", ".join(filter(None, (dev_name(x) for x in d)))
+    return ""
+
+
+def clean(s, n):
+    s = " ".join(str(s or "").split())
+    return s if len(s) <= n else s[: n - 3].rstrip() + "..."
+
+
+def pick_file(files, exts):
+    files = [f for f in (files or []) if isinstance(f, dict) and f.get("filename")]
+    good = [f for f in files if f.get("playable", True)
+            and f["filename"].lower().endswith(exts)]
+    if not good:
+        return None
+    good.sort(key=lambda f: not f.get("default", False))
+    return good[0]["filename"]
+
+
+def from_repo(url, raw, default_platform, types, workdir):
+    dest = os.path.join(workdir, url.rstrip("/").split("/")[-1])
+    sparse_clone(url, dest)
+    out = []
+    edir = os.path.join(dest, "entries")
+    for slug in sorted(os.listdir(edir)):
+        p = os.path.join(edir, slug, "game.json")
+        if not os.path.isfile(p):
+            continue
+        try:
+            g = json.load(open(p, encoding="utf-8"))
+        except Exception:
+            continue
+        if g.get("commercial") is True:
+            continue
+        if types and g.get("typetag", "game") not in types:
+            continue
+        plat = str(g.get("platform") or default_platform).upper()
+        if plat not in SYSTEMS:
+            continue
+        sysid, exts = SYSTEMS[plat]
+        fn = pick_file(g.get("files"), exts)
+        if not fn:
+            continue
+        out.append({
+            "id": f"{sysid}-{slug}",
+            "t": clean(g.get("title") or slug, 60),
+            "d": clean(dev_name(g.get("developer")), 48) or "Unknown",
+            "s": sysid,
+            "k": g.get("typetag", "game"),
+            "l": clean(g.get("gameLicense") or g.get("license") or "", 24),
+            "y": clean(g.get("date") or "", 10),
+            "x": clean(g.get("description") or ", ".join(g.get("tags") or []), 280),
+            "u": f"{raw}/{urllib.parse.quote(slug)}/{urllib.parse.quote(fn)}",
+            "f": slug + (".gbc" if fn.lower().endswith(".cgb") else os.path.splitext(fn)[1].lower()),
+        })
+    return out
+
+
+def from_extra():
+    p = os.path.join(HERE, "extra_sources.json")
+    if not os.path.isfile(p):
+        return []
+    data = json.load(open(p, encoding="utf-8"))
+    out = []
+    for g in data.get("games", []):
+        need = ("id", "title", "system", "url", "filename", "license_or_permission")
+        if not all(g.get(k) for k in need):
+            print(f"skipping extra entry missing fields: {g.get('id')}", file=sys.stderr)
+            continue
+        out.append({
+            "id": g["id"], "t": clean(g["title"], 60),
+            "d": clean(g.get("developer", "Unknown"), 48), "s": g["system"],
+            "k": g.get("type", "game"), "l": clean(g["license_or_permission"], 24),
+            "y": clean(g.get("date", ""), 10), "x": clean(g.get("description", ""), 280),
+            "u": g["url"], "f": g["filename"],
+        })
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--types", nargs="*", default=["game"],
+                    help="typetags to include (default: game). Empty = all")
+    ap.add_argument("--out", default=os.path.join(ROOT, "catalog", "catalog.json"))
+    a = ap.parse_args()
+
+    games = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for url, raw, plat in REPOS:
+            got = from_repo(url, raw, plat, set(a.types), tmp)
+            print(f"{url}: {len(got)} entries", file=sys.stderr)
+            games += got
+    extra = from_extra()
+    print(f"extra_sources.json: {len(extra)} entries", file=sys.stderr)
+    games += extra
+    games.sort(key=lambda g: (g["s"], g["t"].lower()))
+
+    counts = {}
+    for g in games:
+        counts[g["s"]] = counts.get(g["s"], 0) + 1
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump({"v": 1,
+                   "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
+                   "counts": counts, "games": games},
+                  f, ensure_ascii=True, separators=(",", ":"))
+    print(f"wrote {a.out}: {len(games)} games {counts}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,44 @@
+name: Build RetroBrew 3DS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install 3DS libraries (curl, mbedtls, zlib)
+        run: dkp-pacman -Sy --noconfirm --needed 3ds-curl 3ds-mbedtls 3ds-zlib
+
+      - name: Build .3dsx
+        run: |
+          make CATALOG_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/catalog/catalog.json"
+          ls -la *.3dsx
+
+      - name: Build .cia (home-menu icon)
+        continue-on-error: true
+        run: |
+          apt-get update -qq && apt-get install -y -qq curl unzip >/dev/null
+          curl -sL -o makerom.zip https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.4/makerom-v0.18.4-ubuntu_x86_64.zip
+          unzip -o -q makerom.zip && chmod +x makerom
+          curl -sL -o bannertool.zip https://github.com/diasurgical/bannertool/releases/download/1.2.0/bannertool.zip
+          unzip -o -q bannertool.zip && cp linux-x86_64/bannertool ./bannertool && chmod +x bannertool
+          ./bannertool makebanner -i assets/banner.png -a assets/banner.wav -o banner.bnr
+          ./bannertool makesmdh -s "RetroBrew 3DS" -l "Free retro homebrew game store" -p "Yousef Najjar" -i assets/icon.png -o icon.icn
+          ./makerom -f cia -o retrobrew3ds.cia -elf retrobrew3ds.elf -rsf assets/cia.rsf \
+            -icon icon.icn -banner banner.bnr -exefslogo -target t
+          ls -la retrobrew3ds.cia
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retrobrew3ds
+          path: |
+            retrobrew3ds.3dsx
+            retrobrew3ds.cia
+          if-no-files-found: warn
