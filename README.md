@@ -58,3 +58,7 @@ assets/             icon, banner, CIA settings
 Optional: put a different catalog URL on the first line of `sd:/3ds/RetroBrew/catalog_url.txt` to override the built-in one.
 
 Credits: game data comes from the Homebrew Hub databases (gbdev/database, gbadev-org/games); every game belongs to its developer. JSON parsing uses cJSON (MIT), and the CA certificates come from certifi (MPL-2.0).
+
+## License
+
+RetroBrew 3DS's own code is under the [MIT License](LICENSE): fork it, change it, make your own version. Bundled parts keep their own licenses: cJSON (MIT, `source/cJSON.LICENSE`) and the CA certificates from certifi (MPL-2.0). The games in the catalog are **not** covered by this license; each one belongs to its developer and is listed with its own license in the app.
