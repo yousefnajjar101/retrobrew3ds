@@ -2,8 +2,8 @@
 
 A homebrew "app store" for the 3DS / New 3DS. You can browse **free, legal homebrew games** for retro consoles, download one with a single button press, and play it in mGBA or RetroArch.
 
-- **1,100+ games at launch** from [Homebrew Hub](https://hh.gbdev.io): Game Boy (637), Game Boy Color (249), Game Boy Advance (237)
-- **Ready for more consoles:** NES, SNES, Genesis, Master System, Game Gear, PC Engine, Neo Geo Pocket, WonderSwan, Atari 2600 and Lynx. A console appears in the menu once games are added for it (see "Adding NES / SNES games").
+- **1,136 games at launch**: Game Boy (637), Game Boy Color (249) and Game Boy Advance (237) from [Homebrew Hub](https://hh.gbdev.io), plus hand-checked open-source homebrew for NES (11), SNES (1) and Sega Genesis (1)
+- **Ready for more consoles:** Master System, Game Gear, PC Engine, Neo Geo Pocket, WonderSwan, Atari 2600 and Lynx. A console appears in the menu once games are added for it (see "Adding NES / SNES games").
 - The game list updates itself every week through GitHub Actions
 - Works offline because a copy of the list is built into the app
 - Games are saved to `sd:/roms/<console>/`, e.g. `sd:/roms/gba/`

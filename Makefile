@@ -91,7 +91,7 @@ all: romfs-catalog $(BUILD)
 
 # bundle the latest catalog so the app works offline on first launch
 romfs-catalog:
-	@cp -f catalog/catalog.json romfs/catalog.json
+	@cmp -s catalog/catalog.json romfs/catalog.json || cp -f catalog/catalog.json romfs/catalog.json
 
 $(BUILD):
 	@mkdir -p $@
@@ -106,7 +106,8 @@ else
 
 DEPENDS := $(OFILES:.o=.d)
 
-$(OUTPUT).3dsx : $(OUTPUT).elf $(OUTPUT).smdh
+# re-pack when anything in romfs/ (catalog, certificates) changes
+$(OUTPUT).3dsx : $(OUTPUT).elf $(OUTPUT).smdh $(wildcard $(TOPDIR)/$(ROMFS)/*)
 $(OUTPUT).elf  : $(OFILES)
 
 -include $(DEPENDS)
