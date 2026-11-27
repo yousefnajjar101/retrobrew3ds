@@ -20,16 +20,26 @@ Prefer the Homebrew Launcher? Download `retrobrew3ds.3dsx` from the [latest rele
 
 To play what you download, install **mGBA** (GB/GBC/GBA) and **RetroArch** (NES/SNES/Genesis), for example from Universal-Updater.
 
+## Screenshots
+
+<img src="docs/screenshot-menu.jpg" alt="Console menu" width="300"> <img src="docs/screenshot-list.jpg" alt="Game list and details" width="300">
+
 ## Controls
 
-| Button | Menu | Game list |
+The top screen shows information; the bottom screen is a touchscreen with everything you can tap.
+
+| Touch | Buttons | What it does |
 |---|---|---|
-| D-Pad | move | move (L/R or Left/Right = page) |
-| A | open console | download the game |
-| B | – | back |
-| X | update game list | delete the downloaded game |
-| Y | search | search |
-| START | exit | exit |
+| Tap a console tile | D-Pad + A | Open that console's games |
+| Drag the list | D-Pad (L/R = page) | Scroll |
+| Tap a game | D-Pad | Show its details on the top screen |
+| **Download** | A | Download the selected game |
+| **Delete** | X | Delete the downloaded game (asks first) |
+| **Search** | Y | Search by game or developer |
+| **Update** (menu) | X (menu) | Refresh the game list |
+| **< Back** | B | Back to the console menu |
+| **Cancel** | B | Cancel a download |
+| | START | Exit |
 
 ## Build it (no PC toolchain needed)
 
@@ -60,7 +70,8 @@ After that, run **Actions → Refresh game catalog** (or `python3 tools/build_ca
 ## What's in the project
 
 ```
-source/main.c       UI: menus, list, details, search, downloads
+source/main.c       screens, touch + button input, downloads
+source/ui.c         drawing helpers on citro2d (shapes, text, buttons)
 source/net.c        HTTPS downloads (libcurl + mbedtls, cancellable, progress bar)
 source/catalog.c    game list loader + supported consoles table
 tools/build_catalog.py   builds catalog/catalog.json from Homebrew Hub

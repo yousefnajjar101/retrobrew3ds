@@ -2,19 +2,26 @@
  * RetroBrew 3DS - a homebrew store for free retro homebrew games.
  * Browse Homebrew Hub (Game Boy / Color / Advance) plus curated sources,
  * download straight to sdmc:/roms/<system>/ and play in mGBA / RetroArch.
+ *
+ * Top screen: information. Bottom screen: everything you can touch.
+ * Every action also works with the buttons.
  */
 #include <3ds.h>
 #include <ctype.h>
+#include <math.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 
 #include "catalog.h"
 #include "net.h"
+#include "ui.h"
 
-#define APP_VERSION "1.0.0"
+#define APP_VERSION "1.1.0"
 #ifndef CATALOG_URL
 #define CATALOG_URL "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/retrobrew3ds/main/catalog/catalog.json"
 #endif
@@ -24,42 +31,72 @@
 #define URL_OVERRIDE APP_DIR "/catalog_url.txt"
 #define ROM_ROOT     "sdmc:/roms"
 
-#define TOP_W 50
-#define BOT_W 40
-#define LIST_ROWS 25
+/* bottom screen layout */
+#define HEADER_H   34
+#define FOOTER_Y   200
+#define LIST_Y     HEADER_H
+#define LIST_H     (FOOTER_Y - HEADER_H)
+#define ROW_H      38
+#define TILE_W     148
+#define TILE_H     42
+#define TILE_GAP   6
+#define TILE_PITCH (TILE_H + TILE_GAP)
+#define GRID_Y     (HEADER_H + 6)
+#define GRID_H     (SCR_H - GRID_Y)
 
-/* ANSI colours understood by the libctru console */
-#define C_RESET  "\x1b[0m"
-#define C_TITLE  "\x1b[36;1m"
-#define C_SEL    "\x1b[47;30m"
-#define C_DIM    "\x1b[37;2m"
-#define C_OK     "\x1b[32;1m"
-#define C_WARN   "\x1b[33;1m"
-#define C_ERR    "\x1b[31;1m"
-
-static PrintConsole top, bot;
 static Catalog cat;
+static bool net = false;
 
 typedef enum { SCR_MENU, SCR_LIST } Screen;
+static Screen scr = SCR_MENU;
 
-/* menu entries: index -1 = "All games", otherwise index into SYSTEMS */
+/* menu entries: -1 = "All games", otherwise index into SYSTEMS */
 static int menu_items[32];
 static int menu_count = 0;
 static int menu_sel = 0;
 
-static int *view = NULL;   /* indices into cat.games after filtering */
+static int *view = NULL; /* indices into cat.games after filtering */
 static int view_count = 0;
-static int list_sel = 0, list_top = 0;
+static int list_sel = 0;
 static const char *cur_sys = NULL; /* NULL = all */
 static char search[64] = "";
-static char status[96] = "";
+
+static signed char *installed = NULL; /* per game: -1 unknown, 0 no, 1 yes */
+
+static char status[128] = "";
+static u32 status_col = 0;
+static u64 status_time = 0;
+
+/* scrolling (pixels) with drag + momentum */
+typedef struct { float pos, vel, goal; } Scroll;
+static Scroll menu_scroll = { 0, 0, -1 }, list_scroll = { 0, 0, -1 };
+
+/* touch tracking */
+static bool touching = false, touch_moved = false;
+static int touch_x0, touch_y0, touch_last_y;
+
+/* download progress overlay */
+static struct {
+    bool active;
+    const char *title, *label;
+    double now, total;
+    u64 last_draw;
+} prog;
 
 /* ------------------------------------------------------------ helpers */
 
-static void frame(void) {
-    gfxFlushBuffers();
-    gfxSwapBuffers();
-    gspWaitForVBlank();
+static void set_status(u32 col, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+static void set_status(u32 col, const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(status, sizeof status, fmt, ap);
+    va_end(ap);
+    status_col = col;
+    status_time = osGetTime();
+}
+
+static bool status_visible(void) {
+    return status[0] && osGetTime() - status_time < 6000;
 }
 
 static void mkdirs(const char *path) {
@@ -80,6 +117,16 @@ static void rom_path(const Game *g, char *out, size_t n) {
     snprintf(out, n, ROM_ROOT "/%s/%s", g->sys, g->file);
 }
 
+static bool is_installed(int gi) {
+    if (!installed) return false;
+    if (installed[gi] < 0) {
+        char path[256];
+        rom_path(&cat.games[gi], path, sizeof path);
+        installed[gi] = file_exists(path) ? 1 : 0;
+    }
+    return installed[gi] == 1;
+}
+
 static bool ci_contains(const char *hay, const char *needle) {
     if (!needle[0]) return true;
     size_t nl = strlen(needle);
@@ -92,35 +139,36 @@ static bool ci_contains(const char *hay, const char *needle) {
     return false;
 }
 
-/* print s cut/padded to exactly w columns */
-static void put_fixed(const char *s, int w) {
-    int len = (int)strlen(s);
-    if (len > w) printf("%.*s~", w - 1, s);
-    else printf("%s%*s", s, w - len, "");
-}
-
-/* word-wrap s at width w, at most max_lines lines; returns lines used */
-static int put_wrapped(const char *s, int w, int max_lines) {
-    int lines = 0;
-    while (*s && lines < max_lines) {
-        int len = (int)strlen(s);
-        int take = len <= w ? len : w;
-        if (len > w) {
-            int cut = take;
-            while (cut > 0 && s[cut] != ' ') cut--;
-            if (cut > w / 3) take = cut;
-        }
-        printf("%.*s\n", take, s);
-        s += take;
-        while (*s == ' ') s++;
-        lines++;
-    }
-    return lines;
-}
-
 static const char *sys_name(const char *id) {
     const SystemInfo *s = system_find(id);
     return s ? s->name : id;
+}
+
+static u32 sys_color(const char *id) {
+    if (!id) return COL_BRAND;
+    if (!strcmp(id, "gb"))   return RGBA(0x9b, 0xbc, 0x0f, 0xff);
+    if (!strcmp(id, "gbc"))  return RGBA(0xb0, 0x5c, 0xe0, 0xff);
+    if (!strcmp(id, "gba"))  return RGBA(0x5b, 0x6c, 0xf0, 0xff);
+    if (!strcmp(id, "nes"))  return RGBA(0xe2, 0x4a, 0x3b, 0xff);
+    if (!strcmp(id, "snes")) return RGBA(0x8e, 0x7c, 0xe8, 0xff);
+    if (!strcmp(id, "md"))   return RGBA(0x2f, 0x86, 0xeb, 0xff);
+    if (!strcmp(id, "sms") || !strcmp(id, "gg")) return RGBA(0x24, 0xb5, 0xc9, 0xff);
+    return RGBA(0x4c, 0xc2, 0x9a, 0xff);
+}
+
+static void sys_short(const char *id, char *out, size_t n) {
+    snprintf(out, n, "%s", id);
+    for (char *p = out; *p; p++) *p = (char)toupper((unsigned char)*p);
+}
+
+static u32 dim_color(u32 c, float f) {
+    u8 r = c & 0xff, g = (c >> 8) & 0xff, b = (c >> 16) & 0xff;
+    return RGBA((u8)(r * f), (u8)(g * f), (u8)(b * f), 0xff);
+}
+
+static void fmt_count(int n, char *out, size_t sz) {
+    if (n >= 1000) snprintf(out, sz, "%d,%03d", n / 1000, n % 1000);
+    else snprintf(out, sz, "%d", n);
 }
 
 /* ------------------------------------------------------------ catalog */
@@ -156,184 +204,417 @@ static void build_view(void) {
             continue;
         view[view_count++] = i;
     }
-    list_sel = list_top = 0;
+    list_sel = 0;
+    list_scroll = (Scroll){ 0, 0, -1 };
 }
 
 static bool load_best_catalog(void) {
     catalog_free(&cat);
-    if (catalog_load(&cat, CACHE_PATH)) return true;
-    return catalog_load(&cat, "romfs:/catalog.json"); /* copy bundled at build time */
+    bool ok = catalog_load(&cat, CACHE_PATH) || catalog_load(&cat, "romfs:/catalog.json");
+    free(installed);
+    installed = (signed char *)malloc(cat.count ? cat.count : 1);
+    if (installed) memset(installed, -1, cat.count ? cat.count : 1);
+    return ok;
 }
 
-/* ------------------------------------------------------------ progress */
+/* ------------------------------------------------------------ drawing */
 
-typedef struct { const char *label; u64 last_draw; } Prog;
+static void draw_app_bar(void) {
+    ui_vgrad(0, 0, TOP_W, 30, COL_BAR, RGBA(0x15, 0x18, 0x24, 0xff));
+    ui_text(12, 4, 0.62f, COL_BRAND, 0, "Retro");
+    float w = ui_text_width("Retro", 0.62f);
+    ui_text(12 + w, 4, 0.62f, COL_TEXT, 0, "Brew");
+    float w2 = ui_text_width("Brew", 0.62f);
+    ui_rrect(18 + w + w2, 8, 30, 15, 4, COL_PANEL_HI);
+    ui_text(33 + w + w2, 8, 0.42f, COL_DIM, 1, "3DS");
+
+    char info[64], n[16];
+    fmt_count(cat.count, n, sizeof n);
+    snprintf(info, sizeof info, "%s games  |  %s", n, cat.updated[0] ? cat.updated : "built-in");
+    if (!net) {
+        ui_rrect(TOP_W - 64, 7, 54, 16, 5, RGBA(0x5a, 0x23, 0x27, 0xff));
+        ui_text(TOP_W - 37, 8, 0.42f, COL_ERR, 1, "Offline");
+        ui_text(TOP_W - 72, 9, 0.42f, COL_DIM, 2, info);
+    } else {
+        ui_text(TOP_W - 12, 9, 0.42f, COL_DIM, 2, info);
+    }
+    ui_rect(0, 30, TOP_W, 1, COL_LINE);
+}
+
+static void draw_top_footer(const char *hint) {
+    ui_rect(0, 212, TOP_W, 28, COL_BAR);
+    ui_rect(0, 212, TOP_W, 1, COL_LINE);
+    if (status_visible()) ui_text_fit(TOP_W / 2, 218, 0.5f, status_col, 1, status, TOP_W - 20);
+    else ui_text(TOP_W / 2, 219, 0.45f, COL_DIM, 1, hint);
+}
+
+static void draw_top_menu(void) {
+    ui_vgrad(0, 0, TOP_W, SCR_H, COL_BG_TOP1, COL_BG_TOP2);
+    draw_app_bar();
+
+    int si = menu_items[menu_sel];
+    const char *id = si < 0 ? NULL : SYSTEMS[si].id;
+    u32 acc = sys_color(id);
+    int n = catalog_count_sys(&cat, id);
+    char cnt[32], num[16];
+    fmt_count(n, num, sizeof num);
+    snprintf(cnt, sizeof cnt, "%s game%s", num, n == 1 ? "" : "s");
+
+    /* hero card */
+    ui_rrect(14, 44, TOP_W - 28, 116, 12, COL_PANEL);
+    ui_rrect(14, 44, 8, 116, 4, acc);
+    ui_rect(18, 44, 4, 116, acc);
+    ui_text(36, 54, 0.95f, COL_TEXT, 0, si < 0 ? "All games" : SYSTEMS[si].name);
+    ui_text(36, 88, 0.6f, acc, 0, cnt);
+    if (si < 0) {
+        ui_text(36, 116, 0.47f, COL_DIM, 0, "Free, legal homebrew from indie developers.");
+        ui_text(36, 134, 0.47f, COL_DIM, 0, "Pick a console below, or search everything.");
+    } else {
+        ui_text(36, 116, 0.45f, COL_FAINT, 0, "PLAYS IN");
+        ui_text_fit(36, 132, 0.5f, COL_TEXT, 0, SYSTEMS[si].player, TOP_W - 70);
+    }
+
+    ui_text(TOP_W / 2, 176, 0.45f, COL_FAINT, 1, "Games are saved to sd:/roms/<console>/");
+    draw_top_footer(GLYPH_A " Open    " GLYPH_Y " Search    " GLYPH_X " Update list    START Exit");
+}
+
+static void draw_chip(float *x, float y, const char *txt, u32 bg, u32 fg) {
+    float w = ui_text_width(txt, 0.42f) + 14;
+    ui_rrect(*x, y, w, 17, 6, bg);
+    ui_text(*x + w / 2, y + 1, 0.42f, fg, 1, txt);
+    *x += w + 6;
+}
+
+static void draw_top_list(void) {
+    ui_vgrad(0, 0, TOP_W, SCR_H, COL_BG_TOP1, COL_BG_TOP2);
+    draw_app_bar();
+
+    if (view_count == 0) {
+        ui_text(TOP_W / 2, 90, 0.8f, COL_TEXT, 1, "No games found");
+        ui_text(TOP_W / 2, 124, 0.5f, COL_DIM, 1,
+                search[0] ? "Try a different search word." : "Nothing here yet.");
+        draw_top_footer(GLYPH_Y " Search    " GLYPH_B " Back");
+        return;
+    }
+
+    int gi = view[list_sel];
+    Game *g = &cat.games[gi];
+    u32 acc = sys_color(g->sys);
+    bool have = is_installed(gi);
+
+    /* console badge + position */
+    char sh[12], pos[32];
+    sys_short(g->sys, sh, sizeof sh);
+    float bw = ui_text_width(sh, 0.45f) + 16;
+    ui_rrect(14, 40, bw, 18, 6, acc);
+    ui_text(14 + bw / 2, 41, 0.45f, RGBA(0x10, 0x10, 0x16, 0xff), 1, sh);
+    if (strcasecmp(sh, sys_name(g->sys)) != 0)
+        ui_text_fit(22 + bw, 41, 0.45f, COL_DIM, 0, sys_name(g->sys), 200);
+    snprintf(pos, sizeof pos, "%d / %d", list_sel + 1, view_count);
+    ui_text(TOP_W - 14, 41, 0.45f, COL_FAINT, 2, pos);
+
+    /* title + developer */
+    int tl = ui_text_wrap(14, 62, 0.78f, 24, COL_TEXT, g->title, TOP_W - 28, 2);
+    float y = 62 + tl * 24 + 2;
+    char by[80];
+    snprintf(by, sizeof by, "by %s", g->dev);
+    ui_text_fit(14, y, 0.5f, COL_DIM, 0, by, TOP_W - 28);
+    y += 22;
+
+    /* chips */
+    float cx = 14;
+    if (have) draw_chip(&cx, y, "Installed", RGBA(0x1d, 0x4d, 0x37, 0xff), COL_OK);
+    else draw_chip(&cx, y, "Not downloaded", COL_PANEL_HI, COL_DIM);
+    if (g->date[0]) draw_chip(&cx, y, g->date, COL_PANEL, COL_DIM);
+    if (g->license[0]) draw_chip(&cx, y, g->license, COL_PANEL, COL_DIM);
+    y += 26;
+
+    /* description */
+    int max_lines = (int)((206 - y) / 16);
+    ui_text_wrap(14, y, 0.48f, 16, RGBA(0xc9, 0xcf, 0xdc, 0xff),
+                 g->desc[0] ? g->desc : "No description yet.", TOP_W - 28, max_lines);
+
+    const SystemInfo *s = system_find(g->sys);
+    char hint[96];
+    snprintf(hint, sizeof hint, "Plays in %s", s ? s->player : "?");
+    if (status_visible()) draw_top_footer("");
+    else {
+        ui_rect(0, 212, TOP_W, 28, COL_BAR);
+        ui_rect(0, 212, TOP_W, 1, COL_LINE);
+        ui_text_fit(TOP_W / 2, 219, 0.45f, COL_DIM, 1, hint, TOP_W - 20);
+    }
+}
+
+static void draw_bottom_header(const char *title, bool back, bool search_btn, bool update_btn) {
+    ui_rect(0, 0, BOT_W, HEADER_H, COL_BAR);
+    ui_rect(0, HEADER_H - 1, BOT_W, 1, COL_LINE);
+    float tx = 12, tw = BOT_W - 24;
+    if (back) {
+        ui_button(6, 5, 62, 24, "< Back", 0.47f, COL_PANEL_HI, COL_TEXT);
+        tx = 76; tw -= 64;
+    }
+    if (search_btn) {
+        ui_button(BOT_W - 72, 5, 66, 24, "Search", 0.47f, COL_PANEL_HI, COL_TEXT);
+        tw -= 72;
+    }
+    if (update_btn) {
+        ui_button(BOT_W - 144, 5, 66, 24, "Update", 0.47f, COL_PANEL_HI, COL_TEXT);
+        tw -= 72;
+    }
+    ui_text_fit(tx, 8, 0.55f, COL_TEXT, 0, title, tw);
+}
+
+static float menu_max_scroll(void) {
+    int rows = (menu_count + 1) / 2;
+    float content = rows * TILE_PITCH;
+    return content > GRID_H ? content - GRID_H : 0;
+}
+
+static float list_max_scroll(void) {
+    float content = view_count * ROW_H;
+    return content > LIST_H ? content - LIST_H : 0;
+}
+
+static void tile_rect(int i, float *x, float *y) {
+    *x = (i % 2) ? 8 + TILE_W + 8 : 8;
+    *y = GRID_Y + (i / 2) * TILE_PITCH - menu_scroll.pos;
+}
+
+static void draw_bottom_menu(void) {
+    for (int i = 0; i < menu_count; i++) {
+        float x, y;
+        tile_rect(i, &x, &y);
+        if (y + TILE_H < HEADER_H || y > SCR_H) continue;
+        int si = menu_items[i];
+        const char *id = si < 0 ? NULL : SYSTEMS[si].id;
+        u32 acc = sys_color(id);
+        bool sel = i == menu_sel;
+        if (sel) ui_rrect(x - 2, y - 2, TILE_W + 4, TILE_H + 4, 10, acc);
+        ui_rrect(x, y, TILE_W, TILE_H, 8, sel ? COL_PANEL_HI : COL_PANEL);
+        ui_rrect(x + 6, y + 8, 5, TILE_H - 16, 2, acc);
+        ui_text_fit(x + 18, y + 5, 0.5f, COL_TEXT, 0, si < 0 ? "All games" : SYSTEMS[si].name,
+                    TILE_W - 24);
+        char num[16], cnt[32];
+        fmt_count(catalog_count_sys(&cat, id), num, sizeof num);
+        int nsys = catalog_count_sys(&cat, id);
+        snprintf(cnt, sizeof cnt, "%s game%s", num, nsys == 1 ? "" : "s");
+        ui_text(x + 18, y + 23, 0.42f, sel ? acc : COL_DIM, 0, cnt);
+    }
+    draw_bottom_header("Consoles", false, true, net);
+}
+
+static void draw_bottom_list(void) {
+    /* rows */
+    int first = (int)(list_scroll.pos / ROW_H);
+    for (int r = first; r < view_count; r++) {
+        float y = LIST_Y + r * ROW_H - list_scroll.pos;
+        if (y > FOOTER_Y) break;
+        int gi = view[r];
+        Game *g = &cat.games[gi];
+        bool sel = r == list_sel;
+        u32 acc = sys_color(g->sys);
+        if (sel) {
+            ui_rrect(4, y + 2, BOT_W - 12, ROW_H - 4, 7, COL_PANEL_HI);
+            ui_rrect(4, y + 6, 4, ROW_H - 12, 2, acc);
+        } else {
+            ui_rect(14, y + ROW_H - 1, BOT_W - 28, 1, COL_LINE);
+        }
+        float right = BOT_W - 16;
+        if (is_installed(gi)) {
+            ui_circle(right - 8, y + ROW_H / 2, 9, RGBA(0x1d, 0x4d, 0x37, 0xff));
+            ui_check(right - 15, y + ROW_H / 2 - 7, 14, COL_OK);
+            right -= 24;
+        }
+        if (!cur_sys) {
+            char sh[12];
+            sys_short(g->sys, sh, sizeof sh);
+            ui_text(right, y + 11, 0.4f, dim_color(acc, 0.9f), 2, sh);
+            right -= ui_text_width(sh, 0.4f) + 8;
+        }
+        ui_text_fit(16, y + 4, 0.5f, COL_TEXT, 0, g->title, right - 20);
+        ui_text_fit(16, y + 20, 0.4f, COL_DIM, 0, g->dev, right - 20);
+    }
+
+    /* scrollbar */
+    float maxs = list_max_scroll();
+    if (maxs > 0) {
+        float bar_h = LIST_H * LIST_H / (view_count * (float)ROW_H);
+        if (bar_h < 16) bar_h = 16;
+        float by = LIST_Y + (LIST_H - bar_h) * (list_scroll.pos / maxs);
+        ui_rrect(BOT_W - 5, by, 3, bar_h, 1.5f, COL_FAINT);
+    }
+
+    if (view_count == 0)
+        ui_text(BOT_W / 2, LIST_Y + 60, 0.5f, COL_DIM, 1, "No games found");
+
+    /* header */
+    char title[96];
+    if (search[0]) snprintf(title, sizeof title, "\"%s\"", search);
+    else snprintf(title, sizeof title, "%s", cur_sys ? sys_name(cur_sys) : "All games");
+    draw_bottom_header(title, true, true, false);
+    if (search[0]) { /* clear-search pill next to the title */
+        ui_rrect(BOT_W - 98, 9, 20, 16, 8, COL_PANEL_HI);
+        ui_text(BOT_W - 88, 9, 0.45f, COL_DIM, 1, "x");
+    }
+
+    /* footer buttons */
+    ui_rect(0, FOOTER_Y, BOT_W, SCR_H - FOOTER_Y, COL_BAR);
+    ui_rect(0, FOOTER_Y, BOT_W, 1, COL_LINE);
+    if (view_count > 0) {
+        int gi = view[list_sel];
+        bool have = is_installed(gi);
+        u32 acc = sys_color(cat.games[gi].sys);
+        ui_button(8, FOOTER_Y + 6, 204, 30, have ? "Re-download" : "Download", 0.55f,
+                  net ? acc : COL_PANEL, net ? RGBA(0x0e, 0x10, 0x16, 0xff) : COL_FAINT);
+        ui_button(218, FOOTER_Y + 6, 94, 30, "Delete", 0.5f,
+                  have ? RGBA(0x5a, 0x23, 0x27, 0xff) : COL_PANEL, have ? COL_ERR : COL_FAINT);
+    }
+}
+
+static void draw_progress_overlay(void) {
+    ui_rect(0, 0, BOT_W, SCR_H, COL_SHADE);
+    ui_rrect(16, 52, BOT_W - 32, 136, 12, COL_PANEL);
+    ui_text(32, 62, 0.55f, COL_TEXT, 0, prog.label);
+    ui_text_fit(32, 84, 0.45f, COL_DIM, 0, prog.title, BOT_W - 64);
+
+    float bx = 32, bw = BOT_W - 64, by = 110;
+    ui_rrect(bx, by, bw, 12, 6, COL_BG_BOT);
+    float f = prog.total > 0 ? (float)(prog.now / prog.total) : 0;
+    if (f > 1) f = 1;
+    if (prog.total > 0) {
+        if (f > 0.02f) ui_rrect(bx, by, bw * f, 12, 6, COL_BRAND);
+    } else { /* unknown size: bouncing block */
+        float t = (float)(osGetTime() % 1200) / 1200.0f;
+        float p = t < 0.5f ? t * 2 : 2 - t * 2;
+        ui_rrect(bx + (bw - 60) * p, by, 60, 12, 6, COL_BRAND);
+    }
+    char line[64];
+    if (prog.total > 0)
+        snprintf(line, sizeof line, "%d%%   %.0f / %.0f KB", (int)(f * 100), prog.now / 1024,
+                 prog.total / 1024);
+    else snprintf(line, sizeof line, "%.0f KB", prog.now / 1024);
+    ui_text(32, 128, 0.45f, COL_DIM, 0, line);
+    ui_button(BOT_W / 2 - 60, 152, 120, 28, GLYPH_B " Cancel", 0.5f, COL_PANEL_HI, COL_TEXT);
+}
+
+static void draw_all(void) {
+    ui_frame_begin();
+    ui_target_top();
+    if (scr == SCR_MENU) draw_top_menu(); else draw_top_list();
+    ui_target_bottom();
+    if (scr == SCR_MENU) draw_bottom_menu(); else draw_bottom_list();
+    if (prog.active) draw_progress_overlay();
+    ui_frame_end();
+}
+
+/* modal yes/no dialog on the bottom screen */
+static bool confirm(const char *question, const char *detail, const char *yes) {
+    while (aptMainLoop()) {
+        hidScanInput();
+        u32 k = hidKeysDown();
+        if (k & KEY_A) return true;
+        if (k & KEY_B) return false;
+        if (k & KEY_TOUCH) {
+            touchPosition t;
+            hidTouchRead(&t);
+            if (ui_hit(28, 136, 124, 32, t.px, t.py)) return true;
+            if (ui_hit(168, 136, 124, 32, t.px, t.py)) return false;
+        }
+        ui_frame_begin();
+        ui_target_top();
+        if (scr == SCR_MENU) draw_top_menu(); else draw_top_list();
+        ui_target_bottom();
+        if (scr == SCR_MENU) draw_bottom_menu(); else draw_bottom_list();
+        ui_rect(0, 0, BOT_W, SCR_H, COL_SHADE);
+        ui_rrect(16, 56, BOT_W - 32, 128, 12, COL_PANEL);
+        ui_text(BOT_W / 2, 70, 0.6f, COL_TEXT, 1, question);
+        ui_text_fit(BOT_W / 2, 100, 0.47f, COL_DIM, 1, detail, BOT_W - 60);
+        ui_button(28, 136, 124, 32, yes, 0.5f, RGBA(0x5a, 0x23, 0x27, 0xff), COL_ERR);
+        ui_button(168, 136, 124, 32, GLYPH_B " Cancel", 0.5f, COL_PANEL_HI, COL_TEXT);
+        ui_frame_end();
+    }
+    return false;
+}
+
+/* ------------------------------------------------------------ actions */
 
 static bool on_progress(double now, double total, void *user) {
-    Prog *p = (Prog *)user;
+    (void)user;
     if (!aptMainLoop()) return false;
     hidScanInput();
-    if (hidKeysDown() & KEY_B) return false;
-
-    u64 t = osGetTime();
-    if (t - p->last_draw < 100) return true; /* redraw ~10x per second */
-    p->last_draw = t;
-
-    consoleSelect(&bot);
-    printf("\x1b[12;1H");
-    put_fixed(p->label, BOT_W - 1);
-    printf("\n\n");
-    int bar = 32;
-    int fill = total > 0 ? (int)(bar * now / total) : 0;
-    if (fill > bar) fill = bar;
-    printf(" [" C_OK);
-    for (int i = 0; i < bar; i++) putchar(i < fill ? '#' : '.');
-    printf(C_RESET "]\n\n");
-    if (total > 0) printf("  %.0f / %.0f KB  (%d%%)     \n", now / 1024, total / 1024,
-                          (int)(100 * now / total));
-    else printf("  %.0f KB                          \n", now / 1024);
-    printf("\n  " C_DIM "B = cancel" C_RESET);
-    frame();
+    u32 k = hidKeysDown();
+    if (k & KEY_B) return false;
+    if (k & KEY_TOUCH) {
+        touchPosition t;
+        hidTouchRead(&t);
+        if (ui_hit(BOT_W / 2 - 60, 152, 120, 28, t.px, t.py)) return false;
+    }
+    prog.now = now;
+    prog.total = total;
+    u64 tm = osGetTime();
+    if (tm - prog.last_draw >= 33) {
+        prog.last_draw = tm;
+        draw_all();
+    }
     return true;
 }
 
-static void progress_screen(const char *title) {
-    consoleSelect(&bot);
-    consoleClear();
-    printf("\n" C_TITLE " %s" C_RESET "\n", title);
+static NetResult run_download(const char *url, const char *path, const char *label,
+                              const char *title, char *err, size_t errlen) {
+    prog.active = true;
+    prog.title = title;
+    prog.label = label;
+    prog.now = prog.total = 0;
+    prog.last_draw = 0;
+    draw_all();
+    NetResult r = net_download(url, path, on_progress, NULL, err, errlen);
+    prog.active = false;
+    return r;
 }
 
 static void refresh_catalog(void) {
     char url[400], err[128];
     get_catalog_url(url, sizeof url);
-    progress_screen("Updating game list...");
-    Prog p = { "Downloading catalog", 0 };
     mkdirs(APP_DIR);
-    NetResult r = net_download(url, CACHE_PATH, on_progress, &p, err, sizeof err);
-    if (r == NET_OK && load_best_catalog())
-        snprintf(status, sizeof status, C_OK "Game list updated (%d games)" C_RESET, cat.count);
-    else if (r == NET_CANCELLED)
-        snprintf(status, sizeof status, C_WARN "Update cancelled" C_RESET);
-    else {
+    NetResult r = run_download(url, CACHE_PATH, "Updating game list", "Checking for new games...",
+                               err, sizeof err);
+    if (r == NET_OK && load_best_catalog()) {
+        char n[16];
+        fmt_count(cat.count, n, sizeof n);
+        set_status(COL_OK, "Game list updated: %s games", n);
+    } else if (r == NET_CANCELLED) {
+        set_status(COL_WARN, "Update cancelled");
+    } else {
         load_best_catalog();
-        snprintf(status, sizeof status, C_ERR "Update failed: %.60s" C_RESET, err);
+        set_status(COL_ERR, "Update failed: %.80s", err);
     }
     build_menu();
     build_view();
 }
 
-static void download_game(const Game *g) {
+static void download_game(int gi) {
+    const Game *g = &cat.games[gi];
+    if (!net) { set_status(COL_ERR, "No network connection"); return; }
     char dir[128], path[256], err[128];
     snprintf(dir, sizeof dir, ROM_ROOT "/%s", g->sys);
     mkdirs(dir);
     rom_path(g, path, sizeof path);
-    progress_screen("Downloading game...");
-    Prog p = { g->title, 0 };
-    NetResult r = net_download(g->url, path, on_progress, &p, err, sizeof err);
-    if (r == NET_OK)
-        snprintf(status, sizeof status, C_OK "Saved to roms/%s/" C_RESET, g->sys);
-    else if (r == NET_CANCELLED)
-        snprintf(status, sizeof status, C_WARN "Download cancelled" C_RESET);
-    else
-        snprintf(status, sizeof status, C_ERR "Failed: %.60s" C_RESET, err);
+    NetResult r = run_download(g->url, path, "Downloading", g->title, err, sizeof err);
+    installed[gi] = -1;
+    if (r == NET_OK) set_status(COL_OK, "Saved to sd:/roms/%s/%s", g->sys, g->file);
+    else if (r == NET_CANCELLED) set_status(COL_WARN, "Download cancelled");
+    else set_status(COL_ERR, "Download failed: %.80s", err);
 }
 
-static void delete_game(const Game *g) {
+static void delete_game(int gi) {
+    const Game *g = &cat.games[gi];
+    if (!is_installed(gi)) return;
+    if (!confirm("Delete this game?", g->title, GLYPH_A " Delete")) return;
     char path[256];
     rom_path(g, path, sizeof path);
-    if (remove(path) == 0) snprintf(status, sizeof status, C_WARN "Deleted %s" C_RESET, g->file);
-    else snprintf(status, sizeof status, C_ERR "Couldn't delete file" C_RESET);
-}
-
-/* ------------------------------------------------------------ drawing */
-
-static void draw_menu(void) {
-    consoleSelect(&top);
-    consoleClear();
-    printf(C_TITLE " RetroBrew 3DS" C_RESET C_DIM "  v" APP_VERSION " - free homebrew games\n" C_RESET);
-    printf(C_DIM "%.*s" C_RESET "\n", TOP_W - 1, "--------------------------------------------------");
-    printf("\n Pick a console:\n\n");
-    for (int i = 0; i < menu_count; i++) {
-        int si = menu_items[i];
-        const char *name = si < 0 ? "All games" : SYSTEMS[si].name;
-        int n = catalog_count_sys(&cat, si < 0 ? NULL : SYSTEMS[si].id);
-        char line[64];
-        snprintf(line, sizeof line, "  %-28s %5d games", name, n);
-        if (i == menu_sel) { printf(C_SEL); put_fixed(line, TOP_W - 2); printf(C_RESET "\n"); }
-        else printf("%s\n", line);
-    }
-    printf("\x1b[29;1H" C_DIM " Catalog: %s  |  %d games total" C_RESET,
-           cat.updated[0] ? cat.updated : "built-in", cat.count);
-
-    consoleSelect(&bot);
-    consoleClear();
-    printf("\n" C_TITLE " Welcome!" C_RESET "\n\n");
-    printf(" Every game here is free homebrew,\n made by indie developers and shared\n"
-           " with permission.\n\n");
-    int si = menu_items[menu_sel];
-    if (si >= 0) printf(" Plays in:\n " C_OK "%s" C_RESET "\n\n", SYSTEMS[si].player);
-    printf(" Games save to: " C_WARN "sd:/roms/<console>/" C_RESET "\n");
-    printf("\x1b[22;1H %s\n", status);
-    printf("\x1b[25;1H" C_DIM " A  open        X  update game list\n"
-           " Y  search      START  exit" C_RESET);
-}
-
-static void draw_list(void) {
-    consoleSelect(&top);
-    consoleClear();
-    char head[80];
-    snprintf(head, sizeof head, " %s (%d)", cur_sys ? sys_name(cur_sys) : "All games", view_count);
-    printf(C_TITLE);
-    put_fixed(head, search[0] ? 30 : TOP_W - 1);
-    printf(C_RESET);
-    if (search[0]) printf(C_WARN " \"%.15s\"" C_RESET, search);
-    printf("\n" C_DIM "%.*s" C_RESET "\n", TOP_W - 1, "--------------------------------------------------");
-
-    if (view_count == 0) printf("\n  No games found.  Press B to go back.\n");
-
-    for (int r = 0; r < LIST_ROWS && list_top + r < view_count; r++) {
-        int idx = list_top + r;
-        Game *g = &cat.games[view[idx]];
-        char path[256];
-        rom_path(g, path, sizeof path);
-        bool have = file_exists(path);
-        char line[96];
-        snprintf(line, sizeof line, "%c %-4s %s", have ? '*' : ' ', g->sys, g->title);
-        if (idx == list_sel) { printf(C_SEL); put_fixed(line, TOP_W - 1); printf(C_RESET "\n"); }
-        else if (have) { printf(C_OK); put_fixed(line, TOP_W - 1); printf(C_RESET "\n"); }
-        else { put_fixed(line, TOP_W - 1); printf("\n"); }
-    }
-    printf("\x1b[29;1H" C_DIM " %d/%d   * = on your SD card" C_RESET,
-           view_count ? list_sel + 1 : 0, view_count);
-
-    consoleSelect(&bot);
-    consoleClear();
-    if (view_count > 0) {
-        Game *g = &cat.games[view[list_sel]];
-        char path[256];
-        rom_path(g, path, sizeof path);
-        bool have = file_exists(path);
-        printf(C_TITLE);
-        int used = put_wrapped(g->title, BOT_W - 1, 2);
-        printf(C_RESET);
-        printf(C_DIM "by " C_RESET "%.36s\n", g->dev);
-        printf(C_DIM "%s" C_RESET "%s%s%s%s\n", sys_name(g->sys),
-               g->date[0] ? "  " : "", g->date,
-               g->license[0] ? "  " : "", g->license);
-        printf("%s\n", have ? C_OK "Installed" C_RESET : C_DIM "Not downloaded" C_RESET);
-        used += 4;
-        printf("\n");
-        put_wrapped(g->desc[0] ? g->desc : "(no description)", BOT_W - 1, 18 - used);
-        const SystemInfo *s = system_find(g->sys);
-        printf("\x1b[19;1H" C_DIM "Plays in: " C_RESET "%.30s\n", s ? s->player : "?");
-        printf("\x1b[21;1H%s", status);
-        printf("\x1b[24;1H" C_DIM " A  %s   Y  search\n",
-               have ? "re-download" : "download   ");
-        printf(" X  delete        L/R  page\n B  back          START  exit" C_RESET);
-    } else {
-        printf("\x1b[21;1H%s", status);
-        printf("\x1b[24;1H" C_DIM " Y  search   B  back" C_RESET);
-    }
+    if (remove(path) == 0) set_status(COL_WARN, "Deleted %s", g->file);
+    else set_status(COL_ERR, "Couldn't delete the file");
+    installed[gi] = -1;
 }
 
 static void do_search(void) {
@@ -348,23 +629,155 @@ static void do_search(void) {
     if (b == SWKBD_BUTTON_CONFIRM) snprintf(search, sizeof search, "%s", buf);
     else if (b == SWKBD_BUTTON_LEFT) search[0] = 0;
     else return;
+    if (scr == SCR_MENU) cur_sys = NULL; /* search from the menu = search everything */
+    scr = SCR_LIST;
     build_view();
 }
 
-static bool confirm(const char *question) {
-    consoleSelect(&bot);
-    printf("\x1b[21;1H%*s\x1b[21;1H" C_WARN "%s" C_RESET, BOT_W - 1, "", question);
-    printf("\x1b[24;1H%*s\n%*s\n%*s", BOT_W - 1, "", BOT_W - 1, "", BOT_W - 1, "");
-    printf("\x1b[24;1H" C_DIM " A  yes          B  no" C_RESET);
-    frame();
-    while (aptMainLoop()) {
-        hidScanInput();
-        u32 k = hidKeysDown();
-        if (k & KEY_A) return true;
-        if (k & KEY_B) return false;
-        frame();
+static void open_menu_item(int i) {
+    menu_sel = i;
+    int si = menu_items[i];
+    cur_sys = si < 0 ? NULL : SYSTEMS[si].id;
+    search[0] = 0;
+    status[0] = 0;
+    scr = SCR_LIST;
+    build_view();
+}
+
+static void back_to_menu(void) {
+    scr = SCR_MENU;
+    search[0] = 0;
+    status[0] = 0;
+}
+
+/* ------------------------------------------------------------ input */
+
+static void scroll_update(Scroll *s, float max) {
+    if (!touching) {
+        if (s->goal >= 0) {
+            s->pos += (s->goal - s->pos) * 0.35f;
+            if (fabsf(s->goal - s->pos) < 0.5f) { s->pos = s->goal; s->goal = -1; }
+        } else if (s->vel != 0) {
+            s->pos += s->vel;
+            s->vel *= 0.92f;
+            if (fabsf(s->vel) < 0.2f) s->vel = 0;
+        }
     }
-    return false;
+    if (s->pos < 0) { s->pos = 0; s->vel = 0; }
+    if (s->pos > max) { s->pos = max; s->vel = 0; }
+}
+
+/* scroll so that [top, top+h) is visible inside a view of height view_h */
+static void ensure_visible(Scroll *s, float top, float h, float view_h, float max) {
+    float goal = s->goal >= 0 ? s->goal : s->pos;
+    if (top < goal) goal = top;
+    else if (top + h > goal + view_h) goal = top + h - view_h;
+    if (goal < 0) goal = 0;
+    if (goal > max) goal = max;
+    s->goal = goal;
+    s->vel = 0;
+}
+
+static void handle_tap(int x, int y) {
+    if (scr == SCR_MENU) {
+        if (ui_hit(BOT_W - 72, 0, 72, HEADER_H, x, y)) { do_search(); return; }
+        if (net && ui_hit(BOT_W - 144, 0, 72, HEADER_H, x, y)) { refresh_catalog(); return; }
+        if (y < HEADER_H) return;
+        for (int i = 0; i < menu_count; i++) {
+            float tx, ty;
+            tile_rect(i, &tx, &ty);
+            if (ui_hit(tx, ty, TILE_W, TILE_H, x, y)) { open_menu_item(i); return; }
+        }
+        return;
+    }
+    /* list screen */
+    if (ui_hit(0, 0, 72, HEADER_H, x, y)) { back_to_menu(); return; }
+    if (ui_hit(BOT_W - 72, 0, 72, HEADER_H, x, y)) { do_search(); return; }
+    if (search[0] && ui_hit(BOT_W - 104, 0, 30, HEADER_H, x, y)) {
+        search[0] = 0;
+        build_view();
+        return;
+    }
+    if (y >= LIST_Y && y < FOOTER_Y) {
+        int r = (int)((y - LIST_Y + list_scroll.pos) / ROW_H);
+        if (r >= 0 && r < view_count) { list_sel = r; status[0] = 0; }
+        return;
+    }
+    if (view_count > 0 && y >= FOOTER_Y) {
+        int gi = view[list_sel];
+        if (ui_hit(8, FOOTER_Y, 204, 40, x, y)) download_game(gi);
+        else if (ui_hit(218, FOOTER_Y, 94, 40, x, y)) delete_game(gi);
+    }
+}
+
+static void handle_touch(u32 down, u32 held, u32 up) {
+    (void)up;
+    touchPosition t;
+    hidTouchRead(&t);
+    Scroll *s = scr == SCR_MENU ? &menu_scroll : &list_scroll;
+    if (down & KEY_TOUCH) {
+        /* a press and release inside one frame reports (0,0): ignore those */
+        if (!(held & KEY_TOUCH) && t.px == 0 && t.py == 0) return;
+        touching = true;
+        touch_moved = false;
+        touch_x0 = t.px;
+        touch_y0 = t.py;
+        touch_last_y = t.py;
+        s->vel = 0;
+        s->goal = -1;
+    } else if (touching && (held & KEY_TOUCH)) {
+        bool in_scroll_area = scr == SCR_MENU ? touch_y0 >= HEADER_H
+                                              : (touch_y0 >= LIST_Y && touch_y0 < FOOTER_Y);
+        if (abs(t.py - touch_y0) > 6 || abs(t.px - touch_x0) > 6) touch_moved = true;
+        if (touch_moved && in_scroll_area) {
+            float dy = (float)(t.py - touch_last_y);
+            s->pos -= dy;
+            s->vel = -dy;
+        }
+        touch_last_y = t.py;
+    }
+    /* released (also covers press+release in the same frame) */
+    if (touching && !(held & KEY_TOUCH)) {
+        touching = false;
+        if (!touch_moved) handle_tap(touch_x0, touch_y0);
+    }
+}
+
+static void handle_buttons(u32 down, u32 rep) {
+    if (scr == SCR_MENU) {
+        int old = menu_sel;
+        if (rep & KEY_DOWN)  menu_sel += 2;
+        if (rep & KEY_UP)    menu_sel -= 2;
+        if (rep & KEY_RIGHT) menu_sel += 1;
+        if (rep & KEY_LEFT)  menu_sel -= 1;
+        if (menu_sel >= menu_count) menu_sel = menu_count - 1;
+        if (menu_sel < 0) menu_sel = 0;
+        if (menu_sel != old) {
+            float top = (menu_sel / 2) * TILE_PITCH;
+            ensure_visible(&menu_scroll, top, TILE_PITCH, GRID_H, menu_max_scroll());
+        }
+        if (down & KEY_A) open_menu_item(menu_sel);
+        if (down & KEY_Y) do_search();
+        if ((down & KEY_X) && net) refresh_catalog();
+        return;
+    }
+
+    int old = list_sel;
+    int page = LIST_H / ROW_H;
+    if (rep & KEY_DOWN) list_sel++;
+    if (rep & KEY_UP) list_sel--;
+    if (rep & (KEY_R | KEY_RIGHT)) list_sel += page;
+    if (rep & (KEY_L | KEY_LEFT)) list_sel -= page;
+    if (list_sel >= view_count) list_sel = view_count - 1;
+    if (list_sel < 0) list_sel = 0;
+    if (list_sel != old) {
+        status[0] = 0;
+        ensure_visible(&list_scroll, list_sel * (float)ROW_H, ROW_H, LIST_H, list_max_scroll());
+    }
+    if (down & KEY_B) { back_to_menu(); return; }
+    if (down & KEY_Y) { do_search(); return; }
+    if ((down & KEY_A) && view_count > 0) download_game(view[list_sel]);
+    if ((down & KEY_X) && view_count > 0) delete_game(view[list_sel]);
 }
 
 /* ------------------------------------------------------------ main */
@@ -372,83 +785,38 @@ static bool confirm(const char *question) {
 int main(void) {
     gfxInitDefault();
     romfsInit();
-    consoleInit(GFX_TOP, &top);
-    consoleInit(GFX_BOTTOM, &bot);
+    ui_init();
     hidSetRepeatParameters(18, 5);
 
-    bool net = net_init();
+    net = net_init();
     mkdirs(APP_DIR);
     mkdirs(ROM_ROOT);
     load_best_catalog();
-    if (net) refresh_catalog(); /* B skips; falls back to cached/built-in list */
-    else snprintf(status, sizeof status, C_ERR "No network - using saved list" C_RESET);
     build_menu();
     build_view();
-
-    Screen scr = SCR_MENU;
-    bool dirty = true;
+    if (net) refresh_catalog(); /* B or Cancel skips; falls back to the saved list */
+    else set_status(COL_ERR, "No network - using the saved game list");
 
     while (aptMainLoop()) {
         hidScanInput();
-        u32 down = hidKeysDown();
+        u32 down = hidKeysDown(), held = hidKeysHeld(), up = hidKeysUp();
         u32 rep = hidKeysDownRepeat();
-
         if (down & KEY_START) break;
 
-        if (scr == SCR_MENU) {
-            if (rep & KEY_DOWN) { menu_sel = (menu_sel + 1) % menu_count; dirty = true; }
-            if (rep & KEY_UP)   { menu_sel = (menu_sel + menu_count - 1) % menu_count; dirty = true; }
-            if (down & KEY_A) {
-                int si = menu_items[menu_sel];
-                cur_sys = si < 0 ? NULL : SYSTEMS[si].id;
-                status[0] = 0;
-                build_view();
-                scr = SCR_LIST;
-                dirty = true;
-            }
-            if (down & KEY_Y) { cur_sys = NULL; do_search(); scr = SCR_LIST; dirty = true; }
-            if ((down & KEY_X) && net) { refresh_catalog(); dirty = true; }
-        } else {
-            int old = list_sel;
-            if (rep & KEY_DOWN) list_sel++;
-            if (rep & KEY_UP) list_sel--;
-            if (rep & (KEY_R | KEY_RIGHT)) list_sel += LIST_ROWS;
-            if (rep & (KEY_L | KEY_LEFT)) list_sel -= LIST_ROWS;
-            if (list_sel >= view_count) list_sel = view_count - 1;
-            if (list_sel < 0) list_sel = 0;
-            if (list_sel < list_top) list_top = list_sel;
-            if (list_sel >= list_top + LIST_ROWS) list_top = list_sel - LIST_ROWS + 1;
-            if (list_sel != old) { status[0] = 0; dirty = true; }
+        Screen before = scr;
+        handle_touch(down, held, up);
+        if (scr == before) handle_buttons(down, rep);
 
-            if (down & KEY_B) { scr = SCR_MENU; search[0] = 0; status[0] = 0; dirty = true; }
-            if (down & KEY_Y) { do_search(); dirty = true; }
-            if ((down & KEY_A) && view_count > 0) {
-                if (!net) snprintf(status, sizeof status, C_ERR "No network connection" C_RESET);
-                else download_game(&cat.games[view[list_sel]]);
-                dirty = true;
-            }
-            if ((down & KEY_X) && view_count > 0) {
-                Game *g = &cat.games[view[list_sel]];
-                char path[256];
-                rom_path(g, path, sizeof path);
-                if (file_exists(path)) {
-                    if (confirm("Delete this game from SD?")) delete_game(g);
-                    else status[0] = 0;
-                    dirty = true;
-                }
-            }
-        }
-
-        if (dirty) {
-            if (scr == SCR_MENU) draw_menu(); else draw_list();
-            dirty = false;
-        }
-        frame();
+        scroll_update(&menu_scroll, menu_max_scroll());
+        scroll_update(&list_scroll, list_max_scroll());
+        draw_all();
     }
 
     free(view);
+    free(installed);
     catalog_free(&cat);
     if (net) net_exit();
+    ui_exit();
     romfsExit();
     gfxExit();
     return 0;
