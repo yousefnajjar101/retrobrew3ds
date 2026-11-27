@@ -8,6 +8,18 @@ A homebrew "app store" for the 3DS / New 3DS. You can browse **free, legal homeb
 - Works offline because a copy of the list is built into the app
 - Games are saved to `sd:/roms/<console>/`, e.g. `sd:/roms/gba/`
 
+## Install on your 3DS (easiest)
+
+<img src="assets/qr-cia.png" alt="QR code: download RetroBrew 3DS .cia" width="220" align="right">
+
+1. Open **FBI** on your 3DS
+2. Go to **Remote Install → Scan QR Code**
+3. Point the camera at this QR code and confirm. RetroBrew 3DS appears on your home menu
+
+Prefer the Homebrew Launcher? Download `retrobrew3ds.3dsx` from the [latest release](https://github.com/yousefnajjar101/retrobrew3ds/releases/latest) and copy it to `sd:/3ds/`.
+
+To play what you download, install **mGBA** (GB/GBC/GBA) and **RetroArch** (NES/SNES/Genesis), for example from Universal-Updater.
+
 ## Controls
 
 | Button | Menu | Game list |
