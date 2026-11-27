@@ -27,6 +27,7 @@ AccessControlInfo:
    - DirectSdmc
    - DirectSdmcWrite
   IoAccessControl:
+  MemoryType                    : Application # required: the loader rejects region 0
   IdealProcessor                : 0
   AffinityMask                  : 1
   Priority                      : 16
@@ -37,7 +38,7 @@ AccessControlInfo:
   CanUsePrivilegedPriority      : false
   CanUseNonAlphabetAndNumber    : false
   PermitMainFunctionArgument    : false
-  CanShareDeviceMemory          : false
+  CanShareDeviceMemory          : true
   RunnableOnSleep               : false
   SpecialMemoryArrange          : false
   SystemMode                    : 64MB
