@@ -17,11 +17,15 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+#include "art.h"
 #include "catalog.h"
 #include "net.h"
 #include "ui.h"
 
-#define APP_VERSION "1.1.0"
+#define APP_VERSION "1.2.0"
+
+/* .3dsx only: main thread stack (default 32 KB is tight for curl + mbedtls) */
+u32 __stacksize__ = 0x40000;
 #ifndef CATALOG_URL
 #define CATALOG_URL "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/retrobrew3ds/main/catalog/catalog.json"
 #endif
@@ -278,11 +282,34 @@ static void draw_top_menu(void) {
     draw_top_footer(GLYPH_A " Open    " GLYPH_Y " Search    " GLYPH_X " Update list    START Exit");
 }
 
-static void draw_chip(float *x, float y, const char *txt, u32 bg, u32 fg) {
+/* chip that wraps to the next line when it would pass max_x */
+static void draw_chip(float *x, float *y, float x0, float max_x, const char *txt, u32 bg, u32 fg) {
     float w = ui_text_width(txt, 0.42f) + 14;
-    ui_rrect(*x, y, w, 17, 6, bg);
-    ui_text(*x + w / 2, y + 1, 0.42f, fg, 1, txt);
+    if (w > max_x - x0) w = max_x - x0;
+    if (*x + w > max_x && *x > x0) { *x = x0; *y += 21; }
+    ui_rrect(*x, *y, w, 17, 6, bg);
+    ui_text_fit(*x + w / 2, *y + 1, 0.42f, fg, 1, txt, w - 10);
     *x += w + 6;
+}
+
+static void draw_art_frame(float x, float y) {
+    float fw = ART_BOX_W + 6, fh = ART_BOX_H + 6;
+    ui_rrect(x, y, fw, fh, 8, COL_BAR);
+    ArtState st = art_state();
+    if (st == ART_READY) {
+        int w, h;
+        const C2D_Image *im = art_image(&w, &h);
+        float s = fminf((float)ART_BOX_W / w, (float)ART_BOX_H / h);
+        s = s >= 1.0f ? floorf(s) : s; /* whole-number zoom keeps pixel art crisp */
+        float dw = w * s, dh = h * s;
+        C2D_DrawImageAt(*im, x + (fw - dw) / 2, y + (fh - dh) / 2, 0.5f, NULL, s, s);
+    } else if (st == ART_LOADING) {
+        int phase = (int)(osGetTime() / 250 % 4);
+        for (int i = 0; i < 3; i++)
+            ui_circle(x + fw / 2 - 14 + i * 14, y + fh / 2, 4, i == phase % 3 ? COL_BRAND : COL_FAINT);
+    } else {
+        ui_text(x + fw / 2, y + fh / 2 - 8, 0.45f, COL_FAINT, 1, net ? "No image" : "Offline");
+    }
 }
 
 static void draw_top_list(void) {
@@ -313,26 +340,43 @@ static void draw_top_list(void) {
     snprintf(pos, sizeof pos, "%d / %d", list_sel + 1, view_count);
     ui_text(TOP_W - 14, 41, 0.45f, COL_FAINT, 2, pos);
 
-    /* title + developer */
-    int tl = ui_text_wrap(14, 62, 0.78f, 24, COL_TEXT, g->title, TOP_W - 28, 2);
-    float y = 62 + tl * 24 + 2;
-    char by[80];
-    snprintf(by, sizeof by, "by %s", g->dev);
-    ui_text_fit(14, y, 0.5f, COL_DIM, 0, by, TOP_W - 28);
-    y += 22;
-
-    /* chips */
-    float cx = 14;
-    if (have) draw_chip(&cx, y, "Installed", RGBA(0x1d, 0x4d, 0x37, 0xff), COL_OK);
-    else draw_chip(&cx, y, "Not downloaded", COL_PANEL_HI, COL_DIM);
-    if (g->date[0]) draw_chip(&cx, y, g->date, COL_PANEL, COL_DIM);
-    if (g->license[0]) draw_chip(&cx, y, g->license, COL_PANEL, COL_DIM);
-    y += 26;
-
-    /* description */
-    int max_lines = (int)((206 - y) / 16);
-    ui_text_wrap(14, y, 0.48f, 16, RGBA(0xc9, 0xcf, 0xdc, 0xff),
-                 g->desc[0] ? g->desc : "No description yet.", TOP_W - 28, max_lines);
+    if (g->art[0]) {
+        /* art on the left, text column on the right */
+        draw_art_frame(14, 64);
+        float cx0 = 14 + ART_BOX_W + 6 + 12, cw = TOP_W - cx0 - 12;
+        int tl = ui_text_wrap(cx0, 62, 0.64f, 20, COL_TEXT, g->title, cw, 3);
+        float y = 62 + tl * 20 + 2;
+        char by[80];
+        snprintf(by, sizeof by, "by %s", g->dev);
+        ui_text_fit(cx0, y, 0.45f, COL_DIM, 0, by, cw);
+        y += 20;
+        float cx = cx0;
+        if (have) draw_chip(&cx, &y, cx0, cx0 + cw, "Installed", RGBA(0x1d, 0x4d, 0x37, 0xff), COL_OK);
+        else draw_chip(&cx, &y, cx0, cx0 + cw, "Not downloaded", COL_PANEL_HI, COL_DIM);
+        if (g->date[0]) draw_chip(&cx, &y, cx0, cx0 + cw, g->date, COL_PANEL, COL_DIM);
+        if (g->license[0]) draw_chip(&cx, &y, cx0, cx0 + cw, g->license, COL_PANEL, COL_DIM);
+        y += 24;
+        int max_lines = (int)((208 - y) / 14);
+        ui_text_wrap(cx0, y, 0.43f, 14, RGBA(0xc9, 0xcf, 0xdc, 0xff),
+                     g->desc[0] ? g->desc : "No description yet.", cw, max_lines);
+    } else {
+        /* no artwork: full-width layout */
+        int tl = ui_text_wrap(14, 62, 0.78f, 24, COL_TEXT, g->title, TOP_W - 28, 2);
+        float y = 62 + tl * 24 + 2;
+        char by[80];
+        snprintf(by, sizeof by, "by %s", g->dev);
+        ui_text_fit(14, y, 0.5f, COL_DIM, 0, by, TOP_W - 28);
+        y += 22;
+        float cx = 14;
+        if (have) draw_chip(&cx, &y, 14, TOP_W - 14, "Installed", RGBA(0x1d, 0x4d, 0x37, 0xff), COL_OK);
+        else draw_chip(&cx, &y, 14, TOP_W - 14, "Not downloaded", COL_PANEL_HI, COL_DIM);
+        if (g->date[0]) draw_chip(&cx, &y, 14, TOP_W - 14, g->date, COL_PANEL, COL_DIM);
+        if (g->license[0]) draw_chip(&cx, &y, 14, TOP_W - 14, g->license, COL_PANEL, COL_DIM);
+        y += 26;
+        int max_lines = (int)((206 - y) / 16);
+        ui_text_wrap(14, y, 0.48f, 16, RGBA(0xc9, 0xcf, 0xdc, 0xff),
+                     g->desc[0] ? g->desc : "No description yet.", TOP_W - 28, max_lines);
+    }
 
     const SystemInfo *s = system_find(g->sys);
     char hint[96];
@@ -789,6 +833,7 @@ int main(void) {
     hidSetRepeatParameters(18, 5);
 
     net = net_init();
+    art_init(net);
     mkdirs(APP_DIR);
     mkdirs(ROM_ROOT);
     load_best_catalog();
@@ -809,12 +854,20 @@ int main(void) {
 
         scroll_update(&menu_scroll, menu_max_scroll());
         scroll_update(&list_scroll, list_max_scroll());
+        if (scr == SCR_LIST && view_count > 0) {
+            const Game *g = &cat.games[view[list_sel]];
+            art_want(g->id, g->art);
+        } else {
+            art_want(NULL, NULL);
+        }
+        art_update();
         draw_all();
     }
 
     free(view);
     free(installed);
     catalog_free(&cat);
+    art_exit(); /* stops the art thread before networking shuts down */
     if (net) net_exit();
     ui_exit();
     romfsExit();

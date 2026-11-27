@@ -14,3 +14,15 @@ void net_exit(void);
 NetResult net_download(const char *url, const char *path,
                        NetProgressFn progress, void *user,
                        char *err, size_t errlen);
+
+/* Reusable session for many small downloads (keeps the HTTPS connection
+   alive, so the TLS handshake happens once). Not shared between threads. */
+void *net_session_new(void);
+void net_session_free(void *session);
+
+/* Download url into a malloc'd buffer (caller frees *out). Fails if the
+   body is larger than max_bytes. */
+NetResult net_fetch_mem(void *session, const char *url, size_t max_bytes,
+                        unsigned char **out, size_t *out_len,
+                        NetProgressFn progress, void *user,
+                        char *err, size_t errlen);

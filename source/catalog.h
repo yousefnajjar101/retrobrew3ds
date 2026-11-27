@@ -3,6 +3,7 @@
 
 typedef struct {
     char *id, *title, *dev, *sys, *kind, *license, *date, *desc, *url, *file;
+    char *art; /* screenshot URL, "" if none */
 } Game;
 
 typedef struct {

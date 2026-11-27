@@ -88,6 +88,7 @@ bool catalog_load(Catalog *c, const char *path) {
         o->license = dup_str(g, "l");
         o->date = dup_str(g, "y");
         o->desc = dup_str(g, "x");
+        o->art = dup_str(g, "i");
         c->count++;
     }
     cJSON_Delete(root);
@@ -99,6 +100,7 @@ void catalog_free(Catalog *c) {
         Game *g = &c->games[i];
         free(g->id); free(g->title); free(g->dev); free(g->sys); free(g->kind);
         free(g->license); free(g->date); free(g->desc); free(g->url); free(g->file);
+        free(g->art);
     }
     free(c->games);
     memset(c, 0, sizeof *c);
