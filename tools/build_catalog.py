@@ -68,6 +68,16 @@ def pick_file(files, exts):
     return good[0]["filename"]
 
 
+IMG_EXTS = (".png", ".gif", ".jpg", ".jpeg", ".bmp")
+
+
+def pick_image(shots):
+    for s in shots or []:
+        if isinstance(s, str) and s.lower().endswith(IMG_EXTS):
+            return s
+    return None
+
+
 def from_repo(url, raw, default_platform, types, workdir):
     dest = os.path.join(workdir, url.rstrip("/").split("/")[-1])
     sparse_clone(url, dest)
@@ -92,7 +102,8 @@ def from_repo(url, raw, default_platform, types, workdir):
         fn = pick_file(g.get("files"), exts)
         if not fn:
             continue
-        out.append({
+        shot = pick_image(g.get("screenshots"))
+        entry = {
             "id": f"{sysid}-{slug}",
             "t": clean(g.get("title") or slug, 60),
             "d": clean(dev_name(g.get("developer")), 48) or "Unknown",
@@ -103,7 +114,10 @@ def from_repo(url, raw, default_platform, types, workdir):
             "x": clean(g.get("description") or ", ".join(g.get("tags") or []), 280),
             "u": f"{raw}/{urllib.parse.quote(slug)}/{urllib.parse.quote(fn)}",
             "f": slug + (".gbc" if fn.lower().endswith(".cgb") else os.path.splitext(fn)[1].lower()),
-        })
+        }
+        if shot:  # screenshot served from the same database as the ROM
+            entry["i"] = f"{raw}/{urllib.parse.quote(slug)}/{urllib.parse.quote(shot)}"
+        out.append(entry)
     return out
 
 
@@ -118,13 +132,16 @@ def from_extra():
         if not all(g.get(k) for k in need):
             print(f"skipping extra entry missing fields: {g.get('id')}", file=sys.stderr)
             continue
-        out.append({
+        entry = {
             "id": g["id"], "t": clean(g["title"], 60),
             "d": clean(g.get("developer", "Unknown"), 48), "s": g["system"],
             "k": g.get("type", "game"), "l": clean(g["license_or_permission"], 24),
             "y": clean(g.get("date", ""), 10), "x": clean(g.get("description", ""), 280),
             "u": g["url"], "f": g["filename"],
-        })
+        }
+        if g.get("image"):
+            entry["i"] = g["image"]
+        out.append(entry)
     return out
 
 

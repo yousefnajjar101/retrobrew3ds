@@ -1,5 +1,5 @@
 {
-  "_readme": "Hand-curated games for systems Homebrew Hub doesn't cover (NES, SNES, Genesis, Master System, Game Gear, PC Engine...). ONLY add games whose author's license or written permission allows free redistribution, and link to a direct-download URL the author controls (e.g. their GitHub release). system must be one of: nes, snes, md, sms, gg, pce, ngp, ws, a26, lynx. Every entry below was checked: license read from the author's repo, URL downloaded, ROM header verified.",
+  "_readme": "Hand-curated games for systems Homebrew Hub doesn't cover (NES, SNES, Genesis, Master System, Game Gear, PC Engine...). ONLY add games whose author's license or written permission allows free redistribution, and link to a direct-download URL the author controls (e.g. their GitHub release). system must be one of: nes, snes, md, sms, gg, pce, ngp, ws, a26, lynx. Optional \"image\": a screenshot URL from the author's own repo/README. Every entry below was checked: license read from the author's repo, URL downloaded, ROM header verified.",
   "games": [
     {
       "id": "nes-nova-the-squirrel",
@@ -11,7 +11,8 @@
       "license_or_permission": "GPL-3 / CC BY-NC-SA 4.0",
       "description": "Platformer starring Nova, a squirrel who can copy enemy abilities. Code GPL-3.0+, graphics and levels CC BY-NC-SA 4.0. Source: github.com/NovaSquirrel/NovaTheSquirrel",
       "url": "https://github.com/NovaSquirrel/NovaTheSquirrel/releases/download/v1.0.6a/nova.nes",
-      "filename": "nova-the-squirrel.nes"
+      "filename": "nova-the-squirrel.nes",
+      "image": "https://raw.githubusercontent.com/NovaSquirrel/NovaTheSquirrel/master/tools/title/title.png"
     },
     {
       "id": "nes-thwaite",
@@ -23,7 +24,8 @@
       "license_or_permission": "GPL-3.0",
       "description": "Defend a small town from incoming missiles in this anti-ballistic missile game. Source: github.com/pinobatch/thwaite-nes",
       "url": "https://github.com/pinobatch/thwaite-nes/releases/download/v0.04/thwaite.nes",
-      "filename": "thwaite.nes"
+      "filename": "thwaite.nes",
+      "image": "https://raw.githubusercontent.com/pinobatch/thwaite-nes/master/docs/manual_title.png"
     },
     {
       "id": "nes-concentration-room",
@@ -35,7 +37,8 @@
       "license_or_permission": "GPL-3.0 + ROM exception",
       "description": "Card matching memory game with a full 72-card deck, 1 or 2 players. GPL-3.0+ with an explicit exception allowing exact ROM copies to be distributed. Source: github.com/pinobatch/croom-nes",
       "url": "https://github.com/pinobatch/croom-nes/releases/download/v0.02a/croom.nes",
-      "filename": "concentration-room.nes"
+      "filename": "concentration-room.nes",
+      "image": "https://raw.githubusercontent.com/pinobatch/croom-nes/master/docs/croom_screenshot01.png"
     },
     {
       "id": "nes-rhde-furniture-fight",
@@ -47,7 +50,8 @@
       "license_or_permission": "GNU All-Permissive",
       "description": "Home decorating real-time strategy game: build and furnish your house, then defend it. Source: github.com/pinobatch/rhde-nes",
       "url": "https://github.com/pinobatch/rhde-nes/releases/download/v0.07/rhde.nes",
-      "filename": "rhde-furniture-fight.nes"
+      "filename": "rhde-furniture-fight.nes",
+      "image": "https://raw.githubusercontent.com/pinobatch/rhde-nes/master/docs/manualtitle.jpg"
     },
     {
       "id": "nes-robotfindskitten",
@@ -83,7 +87,8 @@
       "license_or_permission": "GPL-3.0",
       "description": "2D platformer: guide the robot through the level. Written in C with cc65. Source: github.com/heaven-hm/roborun-nes",
       "url": "https://github.com/heaven-hm/roborun-nes/releases/download/1.1/RoboRun-NES_1.1.nes",
-      "filename": "roborun.nes"
+      "filename": "roborun.nes",
+      "image": "https://raw.githubusercontent.com/heaven-hm/roborun-nes/main/res/game_title.png"
     },
     {
       "id": "nes-stallar",
@@ -131,7 +136,8 @@
       "license_or_permission": "MIT",
       "description": "Puzzle game: build walls to trap bouncing balls into ever smaller spaces. Written in C and assembly. Source: github.com/boingoing/jeznes",
       "url": "https://github.com/boingoing/jeznes/releases/download/v0.4.0-alpha/jeznes.nes",
-      "filename": "jeznes.nes"
+      "filename": "jeznes.nes",
+      "image": "https://github.com/boingoing/jeznes/assets/1569843/da100c31-6ede-403b-a4ce-0841fb190268"
     },
     {
       "id": "snes-gothicvania-cemetery",
@@ -155,7 +161,8 @@
       "license_or_permission": "MIT",
       "description": "Mega Drive port of KleleAtoms, a chain-reaction atoms strategy game for up to 4 players. Source: github.com/Nightwolf-47/KleleAtoms-MD",
       "url": "https://github.com/Nightwolf-47/KleleAtoms-MD/releases/download/v1.2.1/kleleatoms-md-121.bin",
-      "filename": "kleleatoms-md.bin"
+      "filename": "kleleatoms-md.bin",
+      "image": "https://user-images.githubusercontent.com/72660447/185236242-6d2cb012-f4cf-4e31-9306-1399067d41bd.png"
     }
   ]
 }
