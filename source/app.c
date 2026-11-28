@@ -490,6 +490,7 @@ int app_art_game(void) {
     switch (app.scr) {
     case SCR_HOME:    return home_art_game();
     case SCR_DETAILS: return details_art_game();
+    case SCR_BROWSE:  return browse_art_game();
     default:          return -1;
     }
 }

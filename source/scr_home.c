@@ -1,7 +1,6 @@
 /* Home: the start screen. Top: the Featured card (auto-rotates every 6 s) or the focused
    tile's game. Bottom: header buttons, then rows of 64x64 tiles (Featured, New, Recently
    added, Your favorites, Installed, one per console). */
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -124,13 +123,14 @@ int home_art_game(void) {
 /* ------------------------------------------------------------ actions */
 
 static void open_game(int r, int gi) {
-    const FeedRow *row = &app.rows[r];
-    details_open_list(row->items, row->n, row->title, row->kind == ROW_SYSTEM ? row->sys : NULL, gi);
+    (void)r;
+    details_open(gi);
 }
 
 static void see_all(int r) {
     if (r < 0 || r >= app.n_rows) return;
-    open_game(r, -1);
+    const FeedRow *row = &app.rows[r];
+    browse_open(row->kind == ROW_SYSTEM ? row->sys : NULL, row->kind, NULL);
 }
 
 static void focus_tile(int r, int c) {
@@ -203,55 +203,9 @@ void home_draw_top(void) {
                             : GLYPH_DPAD " Pick a game   " GLYPH_A " Open   " GLYPH_Y " Search   " GLYPH_X " Update list");
 }
 
-/* 5-point star centred at cx,cy */
-static void draw_star(float cx, float cy, float r, u32 col) {
-    float px[10], py[10];
-    for (int i = 0; i < 10; i++) {
-        float a = -1.5707963f + i * 0.6283185f, rr = (i & 1) ? r * 0.45f : r;
-        px[i] = cx + cosf(a) * rr;
-        py[i] = cy + sinf(a) * rr;
-    }
-    for (int i = 0; i < 10; i++) {
-        int j = (i + 1) % 10;
-        C2D_DrawTriangle(cx, cy, col, px[i], py[i], col, px[j], py[j], col, 0.6f);
-    }
-}
-
 static void draw_tile(int gi, float x, float y, bool sel) {
-    const Game *g = &app.cat.games[gi];
-    if (sel) ui_rrect(x - 3, y - 3, TILE + 6, TILE + 6, 8, COL_BRAND);
-    ui_rrect(x, y, TILE, TILE, 6, COL_PANEL);
-    C2D_Image im;
-    int w, h;
-    if (thumbs_get(g->id, &im, &w, &h) && w > 0 && h > 0) {
-        float s = fminf((float)TILE / w, (float)TILE / h);
-        C2D_DrawImageAt(im, x + (TILE - w * s) / 2, y + (TILE - h * s) / 2, 0.5f, NULL, s, s);
-    } else {
-        char sh[12];
-        app_sys_short(g->sys, sh, sizeof sh);
-        ui_text(x + TILE / 2, y + TILE / 2 - 8, 0.45f, app_dim_color(app_sys_color(g->sys), 0.9f), 1, sh);
-    }
-    /* badges: corner dots */
-    if (app_has_update(gi)) {
-        ui_circle(x + TILE - 6, y + 6, 6, COL_BAR);
-        ui_circle(x + TILE - 6, y + 6, 4.5f, COL_BRAND);
-    } else if (app_is_installed(gi)) {
-        ui_circle(x + TILE - 6, y + 6, 6, COL_BAR);
-        ui_circle(x + TILE - 6, y + 6, 4.5f, COL_OK);
-    }
-    if (store_is_fav(&app.store, g->id)) {
-        ui_circle(x + 7, y + 7, 7, COL_BAR);
-        draw_star(x + 7, y + 7, 5.5f, COL_WARN);
-    }
-    if (app_is_new(gi)) {
-        ui_rrect(x + 2, y + TILE - 13, 26, 11, 3, COL_BRAND);
-        ui_text(x + 15, y + TILE - 14, 0.32f, RGBA(0x10, 0x10, 0x16, 0xff), 1, "NEW");
-    }
-    if (app_is_custom(gi)) {
-        ui_circle(x + TILE - 7, y + TILE - 7, 6.5f, COL_FAINT);
-        ui_text(x + TILE - 7, y + TILE - 14, 0.36f, COL_TEXT, 1, "?");
-    }
-    ui_text_fit(x, y + TILE + 1, 0.38f, sel ? COL_TEXT : COL_DIM, 0, g->title, TILE + 4);
+    app_draw_tile(gi, x, y, sel);
+    ui_text_fit(x, y + TILE + 1, 0.38f, sel ? COL_TEXT : COL_DIM, 0, app.cat.games[gi].title, TILE + 4);
 }
 
 static void update_chip_rect(int r, float *x, float *w) {
@@ -322,8 +276,8 @@ static int row_at(int y) {
 
 static void handle_tap(int x, int y) {
     if (y < HEADER_H) {
-        if (ui_hit(HB_X(0), 0, HB_W, HEADER_H, x, y)) details_search(true);
-        else if (ui_hit(HB_X(1), 0, HB_W, HEADER_H, x, y)) app_open(SCR_BROWSE);
+        if (ui_hit(HB_X(0), 0, HB_W, HEADER_H, x, y)) browse_search_open();
+        else if (ui_hit(HB_X(1), 0, HB_W, HEADER_H, x, y)) browse_open(NULL, BROWSE_NO_ROW, NULL);
         else if (ui_hit(HB_X(2), 0, HB_W, HEADER_H, x, y)) open_downloads();
         else if (ui_hit(HB_X(3), 0, HB_W, HEADER_H, x, y)) open_settings();
         return;
@@ -404,7 +358,7 @@ static void handle_buttons(u32 down, u32 rep) {
     } else if (down & KEY_B) {
         if (focused) unfocus();
     } else if (down & KEY_Y) {
-        details_search(true);
+        browse_search_open();
     } else if ((down & KEY_X) && app.net) {
         app_refresh_catalogs();
     } else if ((down & KEY_R) && focused) {

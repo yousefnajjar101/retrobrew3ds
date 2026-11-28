@@ -79,6 +79,10 @@ void app_draw_chip(float *x, float *y, float x0, float max_x, const char *txt, u
 void app_draw_state_chips(int gi, float *x, float *y, float x0, float max_x);
 void app_draw_art_frame(float x, float y); /* big art (art.h) in a 166x150 frame */
 void app_draw_bottom_header(const char *title, bool back, bool search_btn, bool update_btn);
+/* tiles.c: 64x64 thumbnail with badge dots (Installed/Update, favorite star, NEW, "?" custom) */
+void app_draw_star(float cx, float cy, float r, u32 col);
+void app_draw_thumb(int gi, float x, float y, float size); /* thumbnail (or console tag) in a size x size panel */
+void app_draw_tile(int gi, float x, float y, bool sel);    /* 64x64 + ring when sel + badges; no title */
 void app_mkdirs(const char *path);
 bool app_file_exists(const char *p);
 
