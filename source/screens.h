@@ -49,3 +49,9 @@ void sources_enter(void);
 void sources_input(u32 down, u32 held, u32 up, u32 rep);
 void sources_draw_top(void);
 void sources_draw_bottom(void);
+
+/* Settings: defaults, downloads folder, art, app updates, Sources, About. B goes back. */
+void settings_enter(void);
+void settings_input(u32 down, u32 held, u32 up, u32 rep);
+void settings_draw_top(void);
+void settings_draw_bottom(void);

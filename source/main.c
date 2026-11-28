@@ -27,11 +27,13 @@ static void screen_input(u32 down, u32 held, u32 up, u32 rep) {
     case SCR_DETAILS: details_input(down, held, up, rep); break;
     case SCR_DOWNLOADS: downloads_input(down, held, up, rep); break;
     case SCR_SOURCES: sources_input(down, held, up, rep); break;
+    case SCR_SETTINGS: settings_input(down, held, up, rep); break;
     default:          browse_input(down, held, up, rep); break;
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    app.argv0 = argc > 0 && argv && argv[0] ? argv[0] : ""; /* the running .3dsx (hbmenu) */
     gfxInitDefault();
     romfsInit();
     ui_init();
@@ -51,7 +53,7 @@ int main(void) {
     if (app.net) app_refresh_catalogs(); /* B or Cancel skips; falls back to the saved list */
     else app_status(COL_ERR, "No network - using the saved game list");
 
-    while (aptMainLoop()) {
+    while (!app.quit && aptMainLoop()) {
         hidScanInput();
         u32 down = hidKeysDown(), held = hidKeysHeld(), up = hidKeysUp();
         u32 rep = hidKeysDownRepeat();
@@ -60,7 +62,7 @@ int main(void) {
         screen_input(down, held, up, rep);
 
         int gi = app_art_game();
-        if (gi >= 0) art_want(app.cat.games[gi].id, app.cat.games[gi].art);
+        if (gi >= 0 && app.store.set.show_art) art_want(app.cat.games[gi].id, app.cat.games[gi].art);
         else art_want(NULL, NULL);
         art_update();
         thumbs_update();

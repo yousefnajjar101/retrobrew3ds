@@ -27,11 +27,16 @@ typedef struct {
     bool net; ScreenId scr, prev;
     int details_game;                  /* index into cat.games */
     FeedRow rows[MAX_ROWS]; int n_rows; bool rows_dirty;
+    const char *argv0;                 /* main's argv[0] ("" if none): the running .3dsx */
+    bool quit;                         /* leave the main loop (set after a self-update) */
 } App;
 extern App app;
 
-/* modal: fetch sources.json + every active source into APP_DIR/sources/, then reload */
+/* modal: fetch sources.json + every active source into APP_DIR/sources/, then reload. Then, if
+   "Check for app updates" is on and the official catalog names a newer RetroBrew, offers it. */
 void app_refresh_catalogs(void);
+/* Settings "Check now": refresh, then offer the update or say "You're up to date" */
+void app_check_now(void);
 /* Add a custom source: warning, download, validate, save, reload. Reports through app_status;
    returns true if it was added. */
 bool app_add_custom_source(const char *url);

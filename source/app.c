@@ -18,6 +18,7 @@
 #include "net.h"
 #include "queue.h"
 #include "screens.h"
+#include "update.h"
 
 #ifndef CATALOG_URL
 #define CATALOG_URL "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/retrobrew3ds/main/catalog/catalog.json"
@@ -474,6 +475,7 @@ static void draw_screens(void) {
     case SCR_DETAILS: details_draw_top(); break;
     case SCR_DOWNLOADS: downloads_draw_top(); break;
     case SCR_SOURCES: sources_draw_top(); break;
+    case SCR_SETTINGS: settings_draw_top(); break;
     default:          browse_draw_top(); break;
     }
     ui_target_bottom();
@@ -482,6 +484,7 @@ static void draw_screens(void) {
     case SCR_DETAILS: details_draw_bottom(); break;
     case SCR_DOWNLOADS: downloads_draw_bottom(); break;
     case SCR_SOURCES: sources_draw_bottom(); break;
+    case SCR_SETTINGS: settings_draw_bottom(); break;
     default:          browse_draw_bottom(); break;
     }
 }
@@ -511,6 +514,7 @@ void app_open(ScreenId s) {
     case SCR_BROWSE:  browse_enter(); break;
     case SCR_DOWNLOADS: downloads_enter(); break;
     case SCR_SOURCES: sources_enter(); break;
+    case SCR_SETTINGS: settings_enter(); break;
     default:          break;
     }
 }
@@ -619,7 +623,8 @@ static NetResult fetch_source(const Source *s, int i, int n, char *err, size_t e
     return NET_OK;
 }
 
-void app_refresh_catalogs(void) {
+/* returns false if the user cancelled */
+static bool refresh_catalogs(void) {
     static Source approved[MAX_SOURCES], active[MAX_SOURCES]; /* app.sources stays in use while drawing */
     u64 t_ref = osGetTime();
     char cat_url[400], src_url[400], err[128] = "", first_err[128] = "";
@@ -671,6 +676,71 @@ void app_refresh_catalogs(void) {
     else if (ok > 0) app_status(COL_WARN, "%s games - %d source%s failed: %.60s", cnt, failed,
                                 failed == 1 ? "" : "s", first_err);
     else app_status(COL_ERR, "Update failed: %.80s", first_err);
+    return !cancelled;
+}
+
+/* ---- self-update ---- */
+
+/* "Restart RetroBrew to finish": A (or the button) leaves the app through main's cleanup */
+static void restart_modal(void) {
+    while (aptMainLoop()) {
+        hidScanInput();
+        u32 k = hidKeysDown();
+        if (k & KEY_A) break;
+        if (k & KEY_TOUCH) {
+            touchPosition t;
+            hidTouchRead(&t);
+            if (ui_hit(BOT_W / 2 - 70, 140, 140, 32, t.px, t.py)) break;
+        }
+        ui_frame_begin();
+        draw_screens();
+        ui_rect(0, 0, BOT_W, SCR_H, COL_SHADE);
+        ui_rrect(16, 56, BOT_W - 32, 128, 12, COL_PANEL);
+        ui_text(BOT_W / 2, 70, 0.6f, COL_OK, 1, "Update installed");
+        ui_text(BOT_W / 2, 100, 0.5f, COL_TEXT, 1, "Restart RetroBrew to finish");
+        ui_button(BOT_W / 2 - 70, 140, 140, 32, GLYPH_A " Exit", 0.5f, COL_BRAND,
+                  RGBA(0x0e, 0x10, 0x16, 0xff));
+        ui_frame_end();
+    }
+    app.quit = true;
+}
+
+/* manual: the user asked ("Check now"), so it ignores the auto_update switch and reports
+   "up to date" too */
+static void offer_update(bool manual) {
+    AppInfo info = app.cat.app; /* copy: the catalog isn't touched during the update, but be safe */
+    if (!update_available(&info)) {
+        if (manual) app_status(COL_OK, "You're up to date (RetroBrew %s)", APP_VERSION);
+        return;
+    }
+    if (!manual && !app.store.set.auto_update) return;
+    char q[48], title[48], err[160] = "";
+    snprintf(q, sizeof q, "RetroBrew %.15s is available", info.version);
+    if (!app_confirm(q, info.notes[0] ? info.notes : "A new version of RetroBrew is ready.", GLYPH_A " Update"))
+        return;
+    snprintf(title, sizeof title, "Version %.15s", info.version);
+    prog_cap = 0;
+    prog_too_big = false;
+    prog.active = true;
+    prog.title = title;
+    prog.label = "Updating RetroBrew";
+    prog.now = prog.total = 0;
+    prog.last_draw = 0;
+    app_draw_frame();
+    NetResult r = update_run(&info, app.argv0, on_progress, NULL, err, sizeof err);
+    prog.active = false;
+    if (r == NET_OK) restart_modal();
+    else if (r == NET_CANCELLED) app_status(COL_WARN, "Update cancelled");
+    else app_status(COL_ERR, "Update failed: %.100s", err[0] ? err : "unknown error");
+}
+
+void app_refresh_catalogs(void) {
+    if (refresh_catalogs()) offer_update(false);
+}
+
+void app_check_now(void) {
+    if (!app.net) { app_status(COL_ERR, "No network connection"); return; }
+    if (refresh_catalogs()) offer_update(true);
 }
 
 /* ---- custom sources ---- */
@@ -970,7 +1040,13 @@ void app_draw_art_frame(float x, float y) {
     float fw = ART_BOX_W + 6, fh = ART_BOX_H + 6;
     ui_rrect(x, y, fw, fh, 8, COL_BAR);
     ArtState st = art_state();
-    if (st == ART_READY) {
+    int gi = app_art_game();
+    if (!app.store.set.show_art && gi >= 0) { /* Settings "Show art" off: console tag */
+        const char *sys = app.cat.games[gi].sys;
+        char sh[12];
+        app_sys_short(sys, sh, sizeof sh);
+        ui_text(x + fw / 2, y + fh / 2 - 16, 1.0f, app_dim_color(app_sys_color(sys), 0.9f), 1, sh);
+    } else if (st == ART_READY) {
         int w, h;
         const C2D_Image *im = art_image(&w, &h);
         float s = fminf((float)ART_BOX_W / w, (float)ART_BOX_H / h);

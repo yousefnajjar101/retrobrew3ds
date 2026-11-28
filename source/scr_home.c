@@ -144,7 +144,7 @@ static void focus_tile(int r, int c) {
 static void open_downloads(void) { app_open(SCR_DOWNLOADS); }
 
 static void open_settings(void) {
-    app_open(SCR_SOURCES); /* Task 13 moves Sources under Settings */
+    app_open(SCR_SETTINGS);
 }
 
 static void unfocus(void) {
