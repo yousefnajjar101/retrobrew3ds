@@ -43,3 +43,9 @@ void downloads_enter(void);
 void downloads_input(u32 down, u32 held, u32 up, u32 rep);
 void downloads_draw_top(void);
 void downloads_draw_bottom(void);
+
+/* Sources: approved list switches + custom sources (add by address). B goes back. */
+void sources_enter(void);
+void sources_input(u32 down, u32 held, u32 up, u32 rep);
+void sources_draw_top(void);
+void sources_draw_bottom(void);

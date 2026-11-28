@@ -14,6 +14,7 @@
 #include <time.h>
 
 #include "art.h"
+#include "cJSON.h"
 #include "net.h"
 #include "queue.h"
 #include "screens.h"
@@ -470,6 +471,7 @@ static void draw_screens(void) {
     case SCR_HOME:    home_draw_top(); break;
     case SCR_DETAILS: details_draw_top(); break;
     case SCR_DOWNLOADS: downloads_draw_top(); break;
+    case SCR_SOURCES: sources_draw_top(); break;
     default:          browse_draw_top(); break;
     }
     ui_target_bottom();
@@ -477,6 +479,7 @@ static void draw_screens(void) {
     case SCR_HOME:    home_draw_bottom(); break;
     case SCR_DETAILS: details_draw_bottom(); break;
     case SCR_DOWNLOADS: downloads_draw_bottom(); break;
+    case SCR_SOURCES: sources_draw_bottom(); break;
     default:          browse_draw_bottom(); break;
     }
 }
@@ -505,6 +508,7 @@ void app_open(ScreenId s) {
     case SCR_DETAILS: details_enter(); break;
     case SCR_BROWSE:  browse_enter(); break;
     case SCR_DOWNLOADS: downloads_enter(); break;
+    case SCR_SOURCES: sources_enter(); break;
     default:          break;
     }
 }
@@ -527,7 +531,10 @@ bool app_confirm(const char *question, const char *detail, const char *yes) {
         ui_rect(0, 0, BOT_W, SCR_H, COL_SHADE);
         ui_rrect(16, 56, BOT_W - 32, 128, 12, COL_PANEL);
         ui_text(BOT_W / 2, 70, 0.6f, COL_TEXT, 1, question);
-        ui_text_fit(BOT_W / 2, 100, 0.47f, COL_DIM, 1, detail, BOT_W - 60);
+        if (ui_text_width(detail, 0.47f) <= BOT_W - 60)
+            ui_text_fit(BOT_W / 2, 100, 0.47f, COL_DIM, 1, detail, BOT_W - 60);
+        else /* long detail (e.g. the custom-source warning): wrap, never cut */
+            ui_text_wrap(30, 94, 0.42f, 13, COL_DIM, detail, BOT_W - 60, 3);
         ui_button(28, 136, 124, 32, yes, 0.5f, RGBA(0x5a, 0x23, 0x27, 0xff), COL_ERR);
         ui_button(168, 136, 124, 32, GLYPH_B " Cancel", 0.5f, COL_PANEL_HI, COL_TEXT);
         ui_frame_end();
@@ -652,6 +659,118 @@ void app_refresh_catalogs(void) {
     else if (ok > 0) app_status(COL_WARN, "%s games - %d source%s failed: %.60s", cnt, failed,
                                 failed == 1 ? "" : "s", first_err);
     else app_status(COL_ERR, "Update failed: %.80s", first_err);
+}
+
+/* ---- custom sources ---- */
+
+#define CUSTOM_WARNING "RetroBrew doesn't check this source. Only add sources you trust, and only download games you're allowed to."
+
+/* host part of an http(s) url, "" if none */
+static void url_host(const char *url, char *out, size_t n) {
+    const char *p = strstr(url, "://");
+    p = p ? p + 3 : url;
+    const char *at = p, *e = p + strcspn(p, "/?#");
+    for (const char *q = p; q < e; q++) if (*q == '@') at = q + 1;
+    p = at;
+    size_t len = strcspn(p, "/:?#");
+    if (len >= n) len = n - 1;
+    memcpy(out, p, len);
+    out[len] = 0;
+}
+
+/* optional top-level "name" of a catalog file, cleaned: control chars out, <= 63 bytes on a UTF-8 boundary */
+static bool catalog_file_name(const char *path, char *out, size_t n) {
+    out[0] = 0;
+    char *txt = read_text(path, 8 * 1024 * 1024);
+    if (!txt) return false;
+    cJSON *root = cJSON_Parse(txt);
+    free(txt);
+    if (!root) return false;
+    const cJSON *nm = cJSON_GetObjectItemCaseSensitive(root, "name");
+    if (cJSON_IsString(nm) && nm->valuestring) {
+        size_t o = 0;
+        const unsigned char *p = (const unsigned char *)nm->valuestring;
+        for (; *p && o < n - 1; p++)
+            if (*p >= 0x20 && *p != 0x7f) out[o++] = (char)*p;
+        if (*p && (*p & 0xC0) == 0x80) { /* cut inside a UTF-8 sequence: drop the partial character */
+            while (o > 0 && ((unsigned char)out[o - 1] & 0xC0) == 0x80) o--;
+            if (o > 0) o--;
+        }
+        out[o] = 0;
+        while (o > 0 && out[o - 1] == ' ') out[--o] = 0;
+        size_t lead = strspn(out, " ");
+        if (lead) memmove(out, out + lead, strlen(out + lead) + 1);
+    }
+    cJSON_Delete(root);
+    return true;
+}
+
+bool app_add_custom_source(const char *url_in) {
+    char url[400];
+    while (*url_in == ' ' || *url_in == '\t') url_in++;
+    size_t ul = strlen(url_in);
+    while (ul > 0 && (url_in[ul - 1] == ' ' || url_in[ul - 1] == '\t' || url_in[ul - 1] == '\n')) ul--;
+    if (ul >= sizeof url) { app_status(COL_ERR, "That address is too long"); return false; }
+    memcpy(url, url_in, ul);
+    url[ul] = 0;
+    bool http = strncmp(url, "http://", 7) == 0, https = strncmp(url, "https://", 8) == 0;
+    char host[64];
+    url_host(url, host, sizeof host);
+    bool clean = true;
+    for (const char *p = url; *p; p++) if ((unsigned char)*p <= 0x20 || (unsigned char)*p == 0x7f) clean = false;
+    if (!(http || https) || !clean || !host[0]) {
+        app_status(COL_ERR, "Enter a web address starting with http:// or https://");
+        return false;
+    }
+    if (app.store.n_cus >= STORE_MAX_CUSTOM) { app_status(COL_ERR, "You can add up to 16 sources"); return false; }
+    char id[32];
+    sources_custom_id(url, id);
+    for (int i = 0; i < app.n_approved; i++)
+        if (strcmp(app.approved[i].id, id) == 0 || strcmp(app.approved[i].url, url) == 0) {
+            app_status(COL_WARN, "That source is already in the approved list");
+            return false;
+        }
+    for (int i = 0; i < app.store.n_cus; i++)
+        if (strcmp(app.store.cus[i].id, id) == 0) {
+            app_status(COL_WARN, "You've already added that source");
+            return false;
+        }
+    if (!app.net) { app_status(COL_ERR, "No network connection"); return false; }
+    if (!app_confirm("Add this source?", CUSTOM_WARNING, GLYPH_A " Add")) return false;
+
+    Source s;
+    memset(&s, 0, sizeof s);
+    snprintf(s.id, sizeof s.id, "%s", id);
+    snprintf(s.name, sizeof s.name, "%s", host);
+    snprintf(s.url, sizeof s.url, "%s", url);
+    app_mkdirs(SOURCES_DIR);
+    char err[128] = "";
+    NetResult r = fetch_source(&s, 0, 1, err, sizeof err);
+    if (r == NET_CANCELLED) { app_status(COL_WARN, "Cancelled"); return false; }
+    if (r != NET_OK) { app_status(COL_ERR, "Couldn't add it: %.90s", err[0] ? err : "download failed"); return false; }
+
+    char path[160], name[64];
+    snprintf(path, sizeof path, "%s/%.31s.json", SOURCES_DIR, id);
+    catalog_file_name(path, name, sizeof name);
+    if (!name[0]) snprintf(name, sizeof name, "%s", host);
+    if (!store_add_custom(&app.store, id, name, url)) {
+        remove(path);
+        app_status(COL_ERR, "Couldn't add it: you can add up to 16 sources");
+        return false;
+    }
+    if (!store_save_custom(&app.store)) {
+        store_remove_custom(&app.store, id);
+        remove(path);
+        app_status(COL_ERR, "Couldn't save the source list");
+        return false;
+    }
+    app_reload(false);
+    int n = 0;
+    for (int i = 0; i < app.n_sources; i++)
+        if (strcmp(app.sources[i].id, id) == 0)
+            for (int g = 0; g < app.cat.count; g++) if (app.cat.games[g].src == i) n++;
+    app_status(COL_OK, "Added %.40s: %d game%s", name, n, n == 1 ? "" : "s");
+    return true;
 }
 
 /* ------------------------------------------------------------ actions */

@@ -32,6 +32,9 @@ extern App app;
 
 /* modal: fetch sources.json + every active source into APP_DIR/sources/, then reload */
 void app_refresh_catalogs(void);
+/* Add a custom source: warning, download, validate, save, reload. Reports through app_status;
+   returns true if it was added. */
+bool app_add_custom_source(const char *url);
 /* approved list from cache + load every cached source (romfs if official is missing)
    + store_migrate + rows_dirty */
 void app_reload(bool migrate);    /* migrate: run store_migrate (only the first time per session) */

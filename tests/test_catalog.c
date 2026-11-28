@@ -128,6 +128,15 @@ static void test_untrusted_needs_src_id(void) {
     catalog_free(&c);
 }
 
+static void test_custom_ok_fixture(void) {
+    Catalog c = {0};
+    CHECK(catalog_append_file(&c, "data/custom_ok.json", 1, "c-test0001", false) == 3);
+    CHECK(c.count == 3);
+    CHECK(strcmp(c.games[0].id, "c-test0001/t-a26-berta-and-butterflies") == 0);
+    CHECK(c.games[0].src == 1);
+    catalog_free(&c);
+}
+
 int main(void) {
     RUN(test_official_reads_new_fields);
     RUN(test_untrusted_ignores_ft_and_app);
@@ -139,5 +148,6 @@ int main(void) {
     RUN(test_safe_filename);
     RUN(test_untrusted_hardening);
     RUN(test_untrusted_needs_src_id);
+    RUN(test_custom_ok_fixture);
     T_MAIN_END("test_catalog");
 }
