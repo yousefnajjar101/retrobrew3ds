@@ -97,7 +97,7 @@ NetResult net_download(const char *url, const char *path,
 
     CURLcode rc = curl_easy_perform(h);
     curl_easy_cleanup(h);
-    fclose(f);
+    if (fclose(f) != 0 && rc == CURLE_OK) rc = CURLE_WRITE_ERROR; /* truncated .part */
     free(iobuf); /* after fclose: stdio flushes into it */
 
     if (rc != CURLE_OK) {

@@ -683,6 +683,7 @@ static void queue_poll(void) {
             if (installed) installed[k] = -1; /* re-stat on next use */
             break;
         }
+        if (fin[i].state == Q_CANCELLED) continue; /* file was removed; installed[] reset above */
         if (fin[i].state == Q_DONE) {
             if (g) set_status(COL_OK, "Saved to sd:/roms/%s/%s", g->sys, g->file);
             else set_status(COL_OK, "Saved %s", fin[i].title);

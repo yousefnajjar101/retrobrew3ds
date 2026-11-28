@@ -10,6 +10,7 @@
 typedef struct {
     QItem q;
     bool reported; /* DONE/FAILED already handed out by queue_take_finished */
+    bool removed;  /* cancelled after the file completed: file deleted, main must re-stat */
 } Entry;
 
 /* ---- shared between threads: everything below is guarded by `lock` */
@@ -110,14 +111,18 @@ static void worker(void *arg) {
             NetResult r = net_download(job.url, job.path, dl_progress, NULL, err, sizeof err);
 
             LightLock_Lock(&lock);
-            bool cancelled = act_cancel || quit;
             int i = find_locked(job.id);
-            if (r == NET_OK && cancelled) { /* cancel raced with completion: honour it */
+            bool removed = false;
+            /* explicit cancel raced with completion: honour it. Never delete because of
+               quit: a finished download is kept at shutdown. */
+            if (r == NET_OK && act_cancel) {
                 remove(job.path);
                 r = NET_CANCELLED;
+                removed = true;
             }
             if (i >= 0) {
                 Entry *e = &items[i];
+                e->removed = removed;
                 e->q.now = act_now;
                 e->q.total = act_total;
                 if (r == NET_OK) {
@@ -126,7 +131,7 @@ static void worker(void *arg) {
                     e->q.now = e->q.total;
                 } else if (r == NET_CANCELLED) {
                     e->q.state = Q_CANCELLED;
-                    e->reported = true; /* the caller asked for it; nothing to report */
+                    e->reported = !removed; /* only a removed file needs the main thread */
                 } else {
                     e->q.state = Q_FAILED;
                     snprintf(e->q.err, sizeof e->q.err, "%s", err[0] ? err : "Unknown error");
@@ -181,8 +186,10 @@ bool queue_add(const char *id, const char *title, const char *url, const char *p
     if (i >= 0) remove_locked(i); /* a finished entry of this id: replace it */
     if (count >= QUEUE_MAX) {     /* full: drop the oldest finished entry, if any */
         int f = -1;
-        for (int k = 0; k < count; k++)
-            if (!pending(&items[k])) { f = k; break; }
+        for (int k = 0; k < count && f < 0; k++) /* already-reported entries first */
+            if (!pending(&items[k]) && items[k].reported) f = k;
+        for (int k = 0; k < count && f < 0; k++)
+            if (!pending(&items[k])) f = k;
         if (f < 0) goto out;
         remove_locked(f);
     }
@@ -226,6 +233,7 @@ void queue_retry(const char *id) {
         items[i].q.now = items[i].q.total = 0;
         items[i].q.err[0] = 0;
         items[i].reported = false;
+        items[i].removed = false;
         ok = true;
     }
     LightLock_Unlock(&lock);
@@ -281,7 +289,8 @@ int queue_take_finished(QItem *out, int max) {
     for (int i = 0; i < count && n < max; i++) {
         Entry *e = &items[i];
         if (e->reported) continue;
-        if (e->q.state == Q_DONE || e->q.state == Q_FAILED) {
+        if (e->q.state == Q_DONE || e->q.state == Q_FAILED ||
+            (e->q.state == Q_CANCELLED && e->removed)) {
             out[n++] = e->q;
             e->reported = true;
         }

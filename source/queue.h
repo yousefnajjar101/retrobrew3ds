@@ -22,5 +22,6 @@ void queue_clear_finished(void);
 int  queue_snapshot(QItem *out, int max);  /* copy under lock, in queue order */
 int  queue_active_count(void);             /* waiting + active */
 bool queue_is_pending(const char *id);     /* id is waiting or active */
-/* Main thread: returns items that finished since the last call (DONE or FAILED), once each. */
+/* Main thread: returns items that finished since the last call (DONE or FAILED), once each.
+   Also returns a CANCELLED item whose already-completed file was deleted by the cancel. */
 int  queue_take_finished(QItem *out, int max);
