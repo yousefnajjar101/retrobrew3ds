@@ -56,19 +56,29 @@ def check_game(g, trusted):
         if k not in g:
             p.append(f"missing required key '{k}'")
     gid = g.get("id")
-    if "id" in g and not (isinstance(gid, str) and (trusted and gid or ID_RE.fullmatch(gid))):
+    if "id" in g and not (isinstance(gid, str) and (gid if trusted else ID_RE.fullmatch(gid))):
         p.append("bad id (allowed: A-Za-z0-9._- , 1-64 chars)")
     sysid = g.get("s")
-    if "s" in g and sysid not in EXTS:
-        p.append(f"unknown system '{sysid}'")
-    if "f" in g and not (sysid in EXTS and safe_filename(g["f"], sysid)):
-        if sysid in EXTS or not isinstance(g["f"], str) or not FILE_RE.fullmatch(g["f"]) \
-                or g["f"].startswith(".") or ".." in g["f"]:
-            p.append(f"unsafe file name {g['f']!r}")
+    sys_ok = isinstance(sysid, str) and sysid in EXTS
+    if "s" in g and not sys_ok:
+        p.append(f"unknown system {str(sysid)[:30]!r}")
+    if "t" in g and not isinstance(g["t"], str):
+        p.append("title must be a string")
+    if "f" in g:
+        f = g["f"]
+        if not isinstance(f, str):
+            p.append("file name must be a string")
+        elif sys_ok and not safe_filename(f, sysid):
+            p.append(f"unsafe file name {f[:70]!r}")
+        elif not sys_ok and (not FILE_RE.fullmatch(f) or f.startswith(".") or ".." in f):
+            p.append(f"unsafe file name {f[:70]!r}")
     if "u" in g and not is_http(g["u"]):
         p.append(f"non-http url {str(g['u'])[:60]!r}")
-    if "i" in g and g["i"] and not is_http(g["i"]):
-        p.append("non-http image url")
+    if "i" in g and g["i"]:
+        if not is_http(g["i"]):
+            p.append("non-http image url")
+        elif not trusted and len(g["i"].encode("utf-8")) > 500:
+            p.append("'i' longer than 500 bytes")
     if "l" in g and not isinstance(g["l"], str):
         p.append("licence must be a string")
     if not trusted:
@@ -131,14 +141,15 @@ def main(argv=None):
         problems.append(f"more than {MAX_GAMES} games")
     seen = set()
     for n, g in enumerate(games):
-        name = g.get("id", f"#{n}") if isinstance(g, dict) else f"#{n}"
+        name = g.get("id") if isinstance(g, dict) else None
+        name = name if isinstance(name, str) else f"#{n}"
         probs = check_game(g, a.trusted)
-        if isinstance(g, dict):
+        if isinstance(g, dict) and isinstance(g.get("id"), str):
             if name in seen:
                 probs.append("duplicate id")
             seen.add(name)
-            if a.check_urls and not probs:
-                probs += check_urls(g)
+        if a.check_urls and not probs and isinstance(g, dict):
+            probs += check_urls(g)
         problems += [f"{name}: {x}" for x in probs]
     for line in problems:
         print(line)

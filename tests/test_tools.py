@@ -32,7 +32,6 @@ class FirstSeen(unittest.TestCase):
         seen = bc.apply_first_seen(g, {}, "2026-11-27")
         self.assertEqual(g[0]["a"], "2020-05-01")
         self.assertEqual(seen["gb-a"], "2020-05-01")
-        self.assertEqual(g[2]["a"], "2026-11-27")  # empty y -> today
 
     def test_first_seen_keeps_existing(self):
         g = fresh()
@@ -42,8 +41,27 @@ class FirstSeen(unittest.TestCase):
 
     def test_first_seen_future_y_uses_today(self):
         g = fresh()
-        bc.apply_first_seen(g, {}, "2026-11-27")
+        bc.apply_first_seen(g, {"other": "2020-01-01"}, "2026-11-27")
         self.assertEqual(g[1]["a"], "2026-11-27")
+
+
+class Baseline(unittest.TestCase):
+    def test_initial_seed_no_y_uses_baseline(self):
+        g = fresh()
+        bc.apply_first_seen(g, {}, "2026-11-27")
+        self.assertEqual(g[1]["a"], "2000-01-01")  # future y
+        self.assertEqual(g[2]["a"], "2000-01-01")  # empty y
+        self.assertEqual(g[0]["a"], "2020-05-01")
+
+    def test_later_run_new_no_y_uses_today(self):
+        g = fresh()
+        bc.apply_first_seen(g, {"gb-a": "2020-05-01"}, "2026-11-27")
+        self.assertEqual(g[2]["a"], "2026-11-27")
+
+    def test_strict_date(self):
+        self.assertFalse(bc.valid_date("2020-5-1", "2026-11-27"))
+        self.assertFalse(bc.valid_date("2020-02-30", "2026-11-27"))
+        self.assertTrue(bc.valid_date("2020-05-01", "2026-11-27"))
 
 
 class Build(unittest.TestCase):
@@ -78,6 +96,20 @@ class Validate(unittest.TestCase):
         # --trusted: official entries may exceed the untrusted length caps
         r = run_validator("--trusted", os.path.join(ROOT, "catalog", "catalog.json"))
         self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_validate_weird_types_no_traceback(self):
+        import tempfile
+        bad = {"id": {"x": 1}, "t": 5, "s": ["gb"], "u": 7, "f": ["a"], "l": "MIT", "i": {}}
+        bad2 = {"id": [1], "t": "T", "s": {"a": 1}, "u": "https://example.com/a", "f": "a.gb", "l": "MIT",
+                "i": "https://example.com/" + "a" * 600}
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "c.json")
+            with open(p, "w") as f:
+                json.dump({"games": [bad, bad2]}, f)
+            r = run_validator(p)
+            self.assertEqual(r.returncode, 1)
+            self.assertNotIn("Traceback", r.stderr)
+            self.assertIn("title must be a string", r.stdout)
 
     def test_validate_accepts_clean_fixture(self):
         import tempfile

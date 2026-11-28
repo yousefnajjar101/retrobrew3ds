@@ -12,7 +12,7 @@ Usage:
   python3 tools/build_catalog.py               # writes catalog/catalog.json
   python3 tools/build_catalog.py --types game demo
 """
-import argparse, json, os, subprocess, sys, tempfile, datetime, urllib.parse
+import argparse, json, os, re, subprocess, sys, tempfile, datetime, urllib.parse
 
 REPOS = [
     # (git url, raw base, default platform if missing)
@@ -146,23 +146,32 @@ def from_extra():
     return out
 
 
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+BASELINE = "2000-01-01"  # first_seen for no-date games in the initial seed
+
+
 def valid_date(s, today):
-    """True if s is a YYYY-MM-DD date no later than today (ISO strings compare lexically)."""
+    """True if s is a strict YYYY-MM-DD date no later than today."""
+    if not isinstance(s, str) or not DATE_RE.fullmatch(s):
+        return False
     try:
-        datetime.date.fromisoformat(str(s))
+        datetime.date.fromisoformat(s)
     except ValueError:
         return False
-    return len(str(s)) == 10 and str(s) <= today
+    return s <= today
 
 
 def apply_first_seen(games, first_seen, today):
     """Set g["a"] (date first seen in the catalog) on every game; returns the updated map.
-    Unknown ids get their y date when valid and <= today, otherwise today."""
+    Unknown ids get their y date when valid and <= today. Without a valid y they get
+    today, except in the initial seed (empty map passed in) where they get BASELINE so
+    the whole back catalog doesn't look newly added."""
+    seed = not first_seen
     seen = dict(first_seen or {})
     for g in games:
         if g["id"] not in seen:
             y = g.get("y", "")
-            seen[g["id"]] = y if valid_date(y, today) else today
+            seen[g["id"]] = y if valid_date(y, today) else (BASELINE if seed else today)
         g["a"] = seen[g["id"]]
     return seen
 
