@@ -5,13 +5,13 @@ SRCS    := $(wildcard test_*.c)
 BINS    := $(SRCS:%.c=build/%)
 
 # pure modules each test links (all tests so far need catalog + cJSON)
-MODS    := ../source/catalog.c ../source/cJSON.c
+MODS    := ../source/catalog.c ../source/store.c ../source/cJSON.c
 
 .PHONY: test clean
 test: $(BINS)
 	@set -e; for b in $(BINS); do ./$$b; done
 
-build/%: %.c t.h $(MODS) ../source/catalog.h
+build/%: %.c t.h $(MODS) ../source/catalog.h ../source/store.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) -o $@ $< $(MODS)
 
