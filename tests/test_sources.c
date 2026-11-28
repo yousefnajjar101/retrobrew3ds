@@ -37,6 +37,27 @@ static void test_active_respects_disabled_and_custom(void) {
     CHECK(n == 2 && strcmp(out[0].id, "official") == 0);
 }
 
+static void test_active_drops_bad_custom(void) {
+    Source ap[1]; memset(ap, 0, sizeof ap);
+    strcpy(ap[0].id, "official"); strcpy(ap[0].name, "Official"); strcpy(ap[0].url, "https://example.com/o.json"); ap[0].official = true;
+    CustomSrc cs[4]; memset(cs, 0, sizeof cs);
+    strcpy(cs[0].id, "official"); strcpy(cs[0].name, "Dup"); strcpy(cs[0].url, "https://example.com/1.json");
+    strcpy(cs[1].id, "../x"); strcpy(cs[1].name, "Trav"); strcpy(cs[1].url, "https://example.com/2.json");
+    strcpy(cs[2].id, "c-aaaaaaaa"); strcpy(cs[2].name, "Ok"); strcpy(cs[2].url, "https://example.com/3.json");
+    strcpy(cs[3].id, "c-aaaaaaaa"); strcpy(cs[3].name, "Same"); strcpy(cs[3].url, "https://example.com/4.json");
+    Store st; memset(&st, 0, sizeof st);
+    st.cus = cs; st.n_cus = 4;
+    Source out[MAX_SOURCES];
+    int n = sources_active(ap, 1, &st, out, MAX_SOURCES);
+    CHECK(n == 2);
+    CHECK(strcmp(out[0].id, "official") == 0 && !out[0].custom);
+    CHECK(strcmp(out[1].id, "c-aaaaaaaa") == 0 && out[1].custom);
+    strcpy(cs[2].url, "ftp://example.com/3.json");
+    cs[3].id[0] = 0;
+    n = sources_active(ap, 1, &st, out, MAX_SOURCES);
+    CHECK(n == 1);
+}
+
 static void test_custom_id_stable(void) {
     char a[32], b[32], c[32], e[32];
     sources_custom_id("https://example.com/a.json", a);
@@ -69,6 +90,12 @@ static void test_load_all_skips_missing_and_bad(void) {
     CHECK(c.count > 0);
     for (int i = 0; i < c.count; i++) CHECK(c.games[i].src == 0);
     if (c.count > 0) CHECK(strncmp(c.games[0].id, "one/", 4) == 0);
+    Source bad; memset(&bad, 0, sizeof bad);
+    strcpy(bad.id, "../one");
+    Catalog cb; memset(&cb, 0, sizeof cb);
+    CHECK(sources_load_all(&cb, &bad, 1, "build/srcs/x") == 0);
+    CHECK(sources_load_all(&cb, s, 1, NULL) == 0);
+    catalog_free(&cb);
     s[0].official = true;
     Catalog c2; memset(&c2, 0, sizeof c2);
     CHECK(sources_load_all(&c2, s, 3, "build/srcs") == 1);
@@ -79,6 +106,7 @@ static void test_load_all_skips_missing_and_bad(void) {
 int main(void) {
     RUN(test_parse_approved);
     RUN(test_active_respects_disabled_and_custom);
+    RUN(test_active_drops_bad_custom);
     RUN(test_custom_id_stable);
     RUN(test_load_all_skips_missing_and_bad);
     T_MAIN_END("test_sources");

@@ -79,6 +79,11 @@ int sources_active(const Source *approved, int n_approved, const Store *s, Sourc
         out[n++] = approved[i];
     }
     if (s) for (int i = 0; i < s->n_cus && n < max; i++) {
+        const CustomSrc *cu = &s->cus[i];
+        if (!id_ok(cu->id) || !url_ok(cu->url)) continue;
+        bool dup = false;
+        for (int k = 0; k < n; k++) if (strcmp(out[k].id, cu->id) == 0) dup = true;
+        if (dup) continue;
         Source c; memset(&c, 0, sizeof c);
         snprintf(c.id, sizeof c.id, "%s", s->cus[i].id);
         snprintf(c.name, sizeof c.name, "%s", s->cus[i].name);
@@ -100,8 +105,10 @@ void sources_custom_id(const char *url, char out[32]) {
 
 int sources_load_all(Catalog *c, const Source *src, int n, const char *cache_dir) {
     int loaded = 0;
+    if (!c || !src || !cache_dir) return 0;
     for (int i = 0; i < n; i++) {
         char path[512];
+        if (!id_ok(src[i].id)) continue;
         if (snprintf(path, sizeof path, "%s/%s.json", cache_dir, src[i].id) >= (int)sizeof path) continue;
         if (catalog_append_file(c, path, i, src[i].id, src[i].official) >= 0) loaded++;
     }
