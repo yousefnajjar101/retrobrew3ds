@@ -42,6 +42,8 @@ ifneq ($(strip $(CATALOG_URL)),)
 CFLAGS  += -DCATALOG_URL=\"$(CATALOG_URL)\"
 endif
 
+CFLAGS  += $(CFLAGS_EXTRA)
+
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 ASFLAGS  := -g $(ARCH)
 LDFLAGS  = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)

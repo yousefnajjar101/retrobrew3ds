@@ -20,6 +20,7 @@
 #include "art.h"
 #include "catalog.h"
 #include "net.h"
+#include "thumbs.h"
 #include "ui.h"
 
 #define APP_VERSION "1.2.0"
@@ -479,6 +480,19 @@ static void draw_bottom_list(void) {
         ui_text_fit(16, y + 20, 0.4f, COL_DIM, 0, g->dev, right - 20);
     }
 
+#ifdef THUMBS_DEMO
+    { /* demo: thumbnails of the first 8 visible rows, in a strip over the list */
+        int f = (int)(list_scroll.pos / ROW_H);
+        for (int i = 0; i < 8 && f + i < view_count; i++) {
+            C2D_Image im;
+            int tw, th;
+            ui_rect(i * 40 + 3, LIST_Y + 1, 34, 34, COL_PANEL_HI);
+            if (thumbs_get(cat.games[view[f + i]].id, &im, &tw, &th))
+                C2D_DrawImageAt(im, i * 40 + 4, LIST_Y + 2, 0.6f, NULL, 0.5f, 0.5f);
+        }
+    }
+#endif
+
     /* scrollbar */
     float maxs = list_max_scroll();
     if (maxs > 0) {
@@ -834,6 +848,7 @@ int main(void) {
 
     net = net_init();
     art_init(net);
+    thumbs_init(net);
     mkdirs(APP_DIR);
     mkdirs(ROM_ROOT);
     load_best_catalog();
@@ -861,6 +876,16 @@ int main(void) {
             art_want(NULL, NULL);
         }
         art_update();
+#ifdef THUMBS_DEMO
+        if (scr == SCR_LIST) {
+            int f = (int)(list_scroll.pos / ROW_H);
+            for (int i = 0; i < 8 && f + i < view_count; i++) {
+                const Game *tg = &cat.games[view[f + i]];
+                thumbs_want(tg->id, tg->art);
+            }
+        }
+#endif
+        thumbs_update();
         draw_all();
     }
 
@@ -868,6 +893,7 @@ int main(void) {
     free(installed);
     catalog_free(&cat);
     art_exit(); /* stops the art thread before networking shuts down */
+    thumbs_exit();
     if (net) net_exit();
     ui_exit();
     romfsExit();
