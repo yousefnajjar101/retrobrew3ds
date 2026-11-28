@@ -187,8 +187,19 @@ def apply_first_seen(games, first_seen, today):
     return seen
 
 
+# Ids never shipped, even though an upstream database lists them. Rule: if a game's licence
+# can't be confirmed, it is left out. One comment per id saying why.
+EXCLUDE = {
+    # No licence given; the ROM appears to play a sampled third-party music track and
+    # uses third-party (Roblox) branding.
+    "gb-badliz-the-great-strategy-roblox-theme-2006",
+}
+
+
 def build_output(games, first_seen, app, today):
-    """Pure: games list (+ first_seen map + app info) -> (catalog dict, updated first_seen)."""
+    """Pure: games list (+ first_seen map + app info) -> (catalog dict, updated first_seen).
+    Games whose id is in EXCLUDE are dropped."""
+    games = [g for g in games if g.get("id") not in EXCLUDE]
     games = sorted(games, key=lambda g: (g["s"], g["t"].lower()))
     seen = apply_first_seen(games, first_seen, today)
     counts = {}

@@ -70,6 +70,27 @@ class Build(unittest.TestCase):
         self.assertTrue(extra)
         self.assertTrue(all(e.get("ft") == 1 for e in extra))
 
+    def test_excluded_ids_dropped(self):
+        games = fresh() + [{"id": "gb-badliz-the-great-strategy-roblox-theme-2006", "t": "X", "d": "D",
+                            "s": "gb", "k": "game", "l": "", "y": "", "x": "",
+                            "u": "https://example.com/x.gb", "f": "x.gb"}]
+        self.assertIn("gb-badliz-the-great-strategy-roblox-theme-2006", bc.EXCLUDE)
+        out, _ = bc.build_output(games, {}, None, "2026-11-27")
+        ids = [g["id"] for g in out["games"]]
+        self.assertNotIn("gb-badliz-the-great-strategy-roblox-theme-2006", ids)
+        self.assertEqual(out["counts"], {"gb": 3})
+
+    def test_shipped_catalogs_have_no_excluded_ids(self):
+        for rel in ("catalog/catalog.json", "romfs/catalog.json"):
+            with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+                data = json.load(f)
+            ids = {g["id"] for g in data["games"]}
+            self.assertFalse(ids & bc.EXCLUDE, rel)
+            counts = {}
+            for g in data["games"]:
+                counts[g["s"]] = counts.get(g["s"], 0) + 1
+            self.assertEqual(data["counts"], counts, rel)
+
     def test_old_keys_still_present(self):
         app = {"version": "2.0.0"}
         out, _ = bc.build_output(fresh(), {}, app, "2026-11-27")
@@ -101,6 +122,12 @@ class TitleCleanup(unittest.TestCase):
 
 
 class Validate(unittest.TestCase):
+    def test_url_scheme_any_case(self):
+        vs = load("validate_source")
+        self.assertTrue(vs.is_http("HTTPS://example.com/a.gb"))
+        self.assertTrue(vs.is_http("Http://example.com/a.gb"))
+        self.assertFalse(vs.is_http("ftp://example.com/a.gb"))
+
     def test_validate_rejects_evil(self):
         r = run_validator(os.path.join(ROOT, "tests", "data", "evil.json"))
         self.assertEqual(r.returncode, 1)
