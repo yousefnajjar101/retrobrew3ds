@@ -105,6 +105,29 @@ static void test_safe_filename(void) {
     CHECK(!catalog_safe_filename("../x.gb", "gb"));
 }
 
+static void test_untrusted_hardening(void) {
+    Catalog c = {0};
+    CHECK(catalog_append_file(&c, "data/hardening.json", 1, "h", false) == 2);
+    CHECK(c.count == 2);
+    if (c.count == 2) {
+        /* bad ids ('/', newline, space), 501-byte url, 65-byte file and 241-byte title are rejected */
+        CHECK(strcmp(c.games[0].id, "h/t240") == 0);
+        CHECK(strlen(c.games[0].title) == 60);
+        CHECK(strcmp(c.games[1].id, "h/kind40") == 0);
+        CHECK(strlen(c.games[1].kind) == 16);
+        CHECK(strlen(c.games[1].date) == 16);
+    }
+    catalog_free(&c);
+}
+
+static void test_untrusted_needs_src_id(void) {
+    Catalog c = {0};
+    CHECK(catalog_append_file(&c, "data/untrusted.json", 1, "", false) == -1);
+    CHECK(catalog_append_file(&c, "data/untrusted.json", 1, NULL, false) == -1);
+    CHECK(c.count == 0);
+    catalog_free(&c);
+}
+
 int main(void) {
     RUN(test_official_reads_new_fields);
     RUN(test_untrusted_ignores_ft_and_app);
@@ -114,5 +137,7 @@ int main(void) {
     RUN(test_append_keeps_existing);
     RUN(test_bad_json_returns_minus_one);
     RUN(test_safe_filename);
+    RUN(test_untrusted_hardening);
+    RUN(test_untrusted_needs_src_id);
     T_MAIN_END("test_catalog");
 }

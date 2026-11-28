@@ -1,0 +1,10 @@
+{"games":[
+ {"id":"a/b","t":"SlashId","s":"gb","u":"https://x/a","f":"a.gb"},
+ {"id":"a\nb","t":"NewlineId","s":"gb","u":"https://x/a","f":"a.gb"},
+ {"id":"a b","t":"SpaceId","s":"gb","u":"https://x/a","f":"a.gb"},
+ {"id":"url501","t":"LongUrl","s":"gb","u":"https://x/uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu","f":"a.gb"},
+ {"id":"file65","t":"LongFile","s":"gb","u":"https://x/a","f":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.gb"},
+ {"id":"t241","t":"TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT","s":"gb","u":"https://x/a","f":"a.gb"},
+ {"id":"t240","t":"TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT","s":"gb","u":"https://x/a","f":"b.gb"},
+ {"id":"kind40","t":"K","k":"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk","y":"2025-01-01-and-more-text","s":"gb","u":"https://x/a","f":"c.gb"}
+]}

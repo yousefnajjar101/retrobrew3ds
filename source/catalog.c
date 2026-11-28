@@ -58,6 +58,21 @@ static char *dup_cap(const cJSON *o, const char *key, size_t cap, bool *absurd) 
     return dup_n(s, n);
 }
 
+static size_t raw_len(const cJSON *o, const char *key) {
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, key);
+    return cJSON_IsString(v) && v->valuestring ? strlen(v->valuestring) : 0;
+}
+
+static bool safe_id(const char *s) {
+    size_t n = strlen(s);
+    if (n < 1 || n > 64) return false;
+    for (; *s; s++) {
+        unsigned char ch = (unsigned char)*s;
+        if (!(ch < 128 && (isalnum(ch) || ch == '.' || ch == '_' || ch == '-'))) return false;
+    }
+    return true;
+}
+
 static char *read_file(const char *path, long max_bytes) {
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
@@ -119,19 +134,21 @@ static bool make_game(Game *o, const cJSON *g, int src, const char *src_id, bool
     o->sys     = dup_cap(g, "s", 0, NULL);
     o->url     = dup_cap(g, "u", trusted ? 0 : 500, &absurd);
     o->file    = dup_cap(g, "f", trusted ? 0 : 64, &absurd);
+    /* identifiers (url, file) are never truncated from untrusted sources: over the cap = reject */
+    if (!trusted && (raw_len(g, "u") > 500 || raw_len(g, "f") > 64)) absurd = true;
     o->title   = dup_cap(g, "t", 60, &absurd);
     o->dev     = dup_cap(g, "d", trusted ? 0 : 48, &absurd);
     o->license = dup_cap(g, "l", trusted ? 0 : 24, &absurd);
     o->desc    = dup_cap(g, "x", trusted ? 0 : 280, &absurd);
     o->art     = dup_cap(g, "i", trusted ? 0 : 500, &absurd);
-    o->kind    = dup_cap(g, "k", 0, NULL);
-    o->date    = dup_cap(g, "y", 0, NULL);
-    o->added   = dup_cap(g, "a", 0, NULL);
+    o->kind    = dup_cap(g, "k", trusted ? 0 : 16, &absurd);
+    o->date    = dup_cap(g, "y", trusted ? 0 : 16, &absurd);
+    o->added   = dup_cap(g, "a", trusted ? 0 : 16, &absurd);
 
     const cJSON *idv = cJSON_GetObjectItemCaseSensitive(g, "id");
     const char *ids = cJSON_IsString(idv) && idv->valuestring ? idv->valuestring : "";
     size_t idl = strlen(ids);
-    if (!trusted && idl > 64) absurd = true;
+    if (!trusted && !safe_id(ids)) absurd = true;
     size_t pl = (trusted || !src_id) ? 0 : strlen(src_id) + 1;
     o->id = (char *)malloc(pl + idl + 1);
     if (o->id) {
@@ -148,7 +165,7 @@ static bool make_game(Game *o, const cJSON *g, int src, const char *src_id, bool
         const cJSON *ft = cJSON_GetObjectItemCaseSensitive(g, "ft");
         o->featured = cJSON_IsNumber(ft) && ft->valueint == 1;
     } else if (ok) {
-        ok = !absurd && idl > 0 && has_http(o->url) && catalog_safe_filename(o->file, o->sys) &&
+        ok = !absurd && has_http(o->url) && catalog_safe_filename(o->file, o->sys) &&
              (!o->art[0] || has_http(o->art));
     }
     if (!ok) free_game(o);
@@ -173,6 +190,7 @@ static void read_app(Catalog *c, const cJSON *root) {
 }
 
 int catalog_append_file(Catalog *c, const char *path, int src, const char *src_id, bool trusted) {
+    if (!trusted && (!src_id || !src_id[0])) return -1;
     char *text = read_file(path, trusted ? TRUSTED_MAX_BYTES : UNTRUSTED_MAX_BYTES);
     if (!text) return -1;
     cJSON *root = cJSON_Parse(text);
