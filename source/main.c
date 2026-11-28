@@ -23,6 +23,7 @@ u32 __stacksize__ = 0x40000;
 
 static void screen_input(u32 down, u32 held, u32 up, u32 rep) {
     switch (app.scr) {
+    case SCR_HOME:    home_input(down, held, up, rep); break;
     case SCR_DETAILS: details_input(down, held, up, rep); break;
     default:          browse_input(down, held, up, rep); break;
     }
@@ -39,8 +40,12 @@ int main(void) {
     thumbs_init(app.net);
     queue_init(app.net);
     app_mkdirs(APP_DIR);
-    app_mkdirs(ROM_ROOT);
+    app_mkdirs(SOURCES_DIR);
+    store_init(&app.store, APP_DIR);
+    app_mkdirs(app.store.set.rom_root);
+    thumbs_set_enabled(app.store.set.show_art);
     app_reload();
+    home_enter();
     if (app.net) app_refresh_catalogs(); /* B or Cancel skips; falls back to the saved list */
     else app_status(COL_ERR, "No network - using the saved game list");
 
@@ -61,7 +66,9 @@ int main(void) {
         app_draw_frame();
     }
 
+    feed_free_rows(app.rows, app.n_rows);
     catalog_free(&app.cat);
+    store_free(&app.store);
     art_exit(); /* stops the art thread before networking shuts down */
     thumbs_exit();
     queue_exit(); /* cancels the active download before networking shuts down */

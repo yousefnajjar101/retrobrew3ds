@@ -65,7 +65,7 @@ void browse_draw_top(void) {
     }
 
     ui_text(TOP_W / 2, 176, 0.45f, COL_FAINT, 1, "Games are saved to sd:/roms/<console>/");
-    app_draw_footer(GLYPH_A " Open    " GLYPH_Y " Search    " GLYPH_X " Update list    START Exit");
+    app_draw_footer(GLYPH_A " Open    " GLYPH_Y " Search    " GLYPH_X " Update list    " GLYPH_B " Home");
 }
 
 void browse_draw_bottom(void) {
@@ -88,7 +88,7 @@ void browse_draw_bottom(void) {
         snprintf(cnt, sizeof cnt, "%s game%s", num, nsys == 1 ? "" : "s");
         ui_text(x + 18, y + 23, 0.42f, sel ? acc : COL_DIM, 0, cnt);
     }
-    app_draw_bottom_header("Consoles", false, true, app.net);
+    app_draw_bottom_header("Consoles", true, true, app.net);
 }
 
 static void open_menu_item(int i) {
@@ -98,6 +98,7 @@ static void open_menu_item(int i) {
 }
 
 static void handle_tap(int x, int y) {
+    if (ui_hit(0, 0, 72, HEADER_H, x, y)) { app_open(SCR_HOME); return; }
     if (ui_hit(BOT_W - 72, 0, 72, HEADER_H, x, y)) { details_search(true); return; }
     if (app.net && ui_hit(BOT_W - 144, 0, 72, HEADER_H, x, y)) { app_refresh_catalogs(); return; }
     if (y < HEADER_H) return;
@@ -133,6 +134,7 @@ void browse_input(u32 down, u32 held, u32 up, u32 rep) {
         if (down & KEY_A) open_menu_item(menu_sel);
         else if (down & KEY_Y) details_search(true);
         else if ((down & KEY_X) && app.net) app_refresh_catalogs();
+        else if (down & KEY_B) app_open(SCR_HOME);
     }
     scroll_update(&menu_scroll, menu_max_scroll());
 }

@@ -9,7 +9,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <time.h>
 
+#include "art.h"
 #include "net.h"
 #include "queue.h"
 #include "screens.h"
@@ -17,14 +19,18 @@
 #ifndef CATALOG_URL
 #define CATALOG_URL "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/retrobrew3ds/main/catalog/catalog.json"
 #endif
+#ifndef SOURCES_URL
+#define SOURCES_URL "" /* derived from CATALOG_URL at runtime */
+#endif
 
-#define CACHE_PATH   APP_DIR "/catalog.json"
-#define URL_OVERRIDE APP_DIR "/catalog_url.txt"
+#define OLD_CACHE_PATH APP_DIR "/catalog.json"      /* v1.x official cache */
+#define OFFICIAL_CACHE SOURCES_DIR "/official.json"
+#define SOURCES_CACHE  SOURCES_DIR "/sources.json"
+#define URL_OVERRIDE   APP_DIR "/catalog_url.txt"
+#define ROMFS_CATALOG  "romfs:/catalog.json"
 
-App app = { .scr = SCR_BROWSE, .prev = SCR_BROWSE, .details_game = -1 };
+App app = { .scr = SCR_HOME, .prev = SCR_HOME, .details_game = -1, .rows_dirty = true };
 TouchState touch;
-
-static signed char *installed = NULL; /* per game: -1 unknown, 0 no, 1 yes */
 
 static char status[128] = "";
 static u32 status_col = 0;
@@ -72,19 +78,56 @@ bool app_file_exists(const char *p) {
     return stat(p, &st) == 0;
 }
 
+static void today(char out[16]) {
+    time_t t = time(NULL);
+    struct tm *tm = localtime(&t);
+    if (!tm || strftime(out, 16, "%Y-%m-%d", tm) == 0) snprintf(out, 16, "2000-01-01");
+}
+
+/* "YYYY-MM-DD" -> days since 1970-01-01, or LONG_MIN-ish (-1000000) if unparsable */
+#define NO_DAY (-1000000L)
+static long day_num(const char *s) {
+    int y, m, d;
+    if (!s || sscanf(s, "%4d-%2d-%2d", &y, &m, &d) != 3 || m < 1 || m > 12 || d < 1 || d > 31 ||
+        y < 1970)
+        return NO_DAY;
+    y -= m <= 2;
+    long era = y / 400;
+    long yoe = y - era * 400;
+    long doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+
+/* "sdmc:/roms/gb/x.gb" -> "sd:/roms/gb/x.gb" */
+static const char *pretty_path(const char *p, char *buf, size_t n) {
+    if (strncmp(p, "sdmc:/", 6) == 0) { snprintf(buf, n, "sd:/%s", p + 6); return buf; }
+    return p;
+}
+
 void app_rom_path(int gi, char *out, size_t n) {
-    const Game *g = &app.cat.games[gi];
-    snprintf(out, n, ROM_ROOT "/%s/%s", g->sys, g->file);
+    store_rom_path(&app.store, &app.cat.games[gi], out, n);
 }
 
 bool app_is_installed(int gi) {
-    if (!installed) return false;
-    if (installed[gi] < 0) {
-        char path[256];
-        app_rom_path(gi, path, sizeof path);
-        installed[gi] = app_file_exists(path) ? 1 : 0;
-    }
-    return installed[gi] == 1;
+    return store_installed(&app.store, app.cat.games[gi].id) != NULL;
+}
+
+bool app_has_update(int gi) {
+    return store_update_available(&app.store, &app.cat.games[gi]);
+}
+
+bool app_is_new(int gi) {
+    const char *a = app.cat.games[gi].added;
+    if (!a || !a[0] || strcmp(a, "2000-01-01") == 0) return false;
+    long da = day_num(a), du = day_num(app.cat.updated);
+    if (da == NO_DAY || du == NO_DAY) return false;
+    return du - da <= 14;
+}
+
+bool app_is_custom(int gi) {
+    int s = app.cat.games[gi].src;
+    return s >= 0 && s < app.n_sources && app.sources[s].custom;
 }
 
 const char *app_sys_name(const char *id) {
@@ -121,35 +164,120 @@ void app_fmt_count(int n, char *out, size_t sz) {
 
 /* ------------------------------------------------------------ catalog */
 
-static void get_catalog_url(char *out, size_t n) {
-    snprintf(out, n, "%s", CATALOG_URL);
-    FILE *f = fopen(URL_OVERRIDE, "r");
-    if (!f) return;
-    char line[400];
-    if (fgets(line, sizeof line, f)) {
-        line[strcspn(line, "\r\n ")] = 0;
-        if (strncmp(line, "http", 4) == 0) snprintf(out, n, "%s", line);
-    }
-    fclose(f);
+/* ".../catalog/catalog.json" -> ".../sources/sources.json"; "" if it doesn't end that way */
+static void derive_sources_url(const char *cat, char *out, size_t n) {
+    static const char tail[] = "catalog/catalog.json";
+    size_t cl = strlen(cat), tl = sizeof tail - 1;
+    out[0] = 0;
+    if (cl < tl || strcmp(cat + cl - tl, tail) != 0) return;
+    snprintf(out, n, "%.*ssources/sources.json", (int)(cl - tl), cat);
 }
 
-static bool load_best_catalog(void) {
-    catalog_free(&app.cat);
-    bool ok = catalog_load(&app.cat, CACHE_PATH) || catalog_load(&app.cat, "romfs:/catalog.json");
-    free(installed);
-    installed = (signed char *)malloc(app.cat.count ? app.cat.count : 1);
-    if (installed) memset(installed, -1, app.cat.count ? app.cat.count : 1);
-    return ok;
+/* Official catalog URL (compiled in, or APP_DIR/catalog_url.txt) and the sources.json URL
+   that goes with it ("" = use only the official catalog). */
+static void get_urls(char *cat, size_t cn, char *src, size_t sn) {
+    snprintf(cat, cn, "%s", CATALOG_URL);
+    snprintf(src, sn, "%s", SOURCES_URL);
+    bool overridden = false;
+    FILE *f = fopen(URL_OVERRIDE, "r");
+    if (f) {
+        char line[400];
+        if (fgets(line, sizeof line, f)) {
+            line[strcspn(line, "\r\n ")] = 0;
+            if (strncmp(line, "http", 4) == 0) { snprintf(cat, cn, "%s", line); overridden = true; }
+        }
+        fclose(f);
+    }
+    if (overridden || !src[0]) derive_sources_url(cat, src, sn);
+}
+
+static char *read_text(const char *path, long max) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    char *buf = NULL;
+    if (fseek(f, 0, SEEK_END) == 0) {
+        long len = ftell(f);
+        if (len > 0 && len <= max && fseek(f, 0, SEEK_SET) == 0 && (buf = malloc(len + 1))) {
+            if (fread(buf, 1, len, f) == (size_t)len) buf[len] = 0;
+            else { free(buf); buf = NULL; }
+        }
+    }
+    fclose(f);
+    return buf;
+}
+
+/* Approved list from the cached sources.json (if use_cache), else built in. The official entry is always
+   present, and its url is the (possibly overridden) official catalog url. */
+static int load_approved(Source *out, const char *cat_url, bool use_cache) {
+    int n = 0;
+    char *txt = use_cache ? read_text(SOURCES_CACHE, 256 * 1024) : NULL;
+    if (txt) { n = sources_parse_approved(txt, out, MAX_SOURCES); free(txt); }
+    int off = -1;
+    for (int i = 0; i < n; i++) if (out[i].official) { off = i; break; }
+    if (off < 0) {
+        if (n == MAX_SOURCES) n--;
+        memmove(out + 1, out, (size_t)n * sizeof *out);
+        memset(&out[0], 0, sizeof out[0]);
+        snprintf(out[0].id, sizeof out[0].id, "official");
+        snprintf(out[0].name, sizeof out[0].name, "RetroBrew");
+        snprintf(out[0].by, sizeof out[0].by, "RetroBrew");
+        snprintf(out[0].about, sizeof out[0].about, "Free, openly licensed homebrew, checked by hand.");
+        out[0].official = true;
+        off = 0;
+        n++;
+    }
+    snprintf(out[off].url, sizeof out[off].url, "%s", cat_url);
+    return n;
+}
+
+/* tmp -> path, replacing path (newlib rename does not overwrite on FAT) */
+static bool replace_file(const char *tmp, const char *path) {
+    remove(path);
+    if (rename(tmp, path) == 0) return true;
+    remove(tmp);
+    return false;
 }
 
 static void screens_on_reload(void) {
     browse_on_reload();
     details_on_reload();
+    home_on_reload();
 }
 
 void app_reload(void) {
-    load_best_catalog();
+    char cat_url[400], src_url[400];
+    get_urls(cat_url, sizeof cat_url, src_url, sizeof src_url);
+    app_mkdirs(SOURCES_DIR);
+    /* one-time move of the v1.x cache */
+    if (!app_file_exists(OFFICIAL_CACHE) && app_file_exists(OLD_CACHE_PATH))
+        rename(OLD_CACHE_PATH, OFFICIAL_CACHE);
+
+    app.n_approved = load_approved(app.approved, cat_url, src_url[0] != 0);
+    app.n_sources = sources_active(app.approved, app.n_approved, &app.store, app.sources, MAX_SOURCES);
+
+    catalog_free(&app.cat);
+    sources_load_all(&app.cat, app.sources, app.n_sources, SOURCES_DIR);
+    /* sources[0] is always the official one; if its cache is missing or bad, use the
+       catalog bundled in romfs */
+    bool have_official = false;
+    for (int i = 0; i < app.cat.count && !have_official; i++) have_official = app.cat.games[i].src == 0;
+    if (!have_official) catalog_append_file(&app.cat, ROMFS_CATALOG, 0, "official", true);
+
+    char date[16];
+    today(date);
+    if (store_migrate(&app.store, &app.cat, app_file_exists, date) > 0) store_save_installed(&app.store);
+
+    app.details_game = -1;
+    app.rows_dirty = true;
     screens_on_reload();
+}
+
+bool app_update_rows(void) {
+    if (!app.rows_dirty) return false;
+    feed_free_rows(app.rows, app.n_rows);
+    app.n_rows = feed_build_home(&app.cat, &app.store, app.rows, MAX_ROWS);
+    app.rows_dirty = false;
+    return true;
 }
 
 /* ------------------------------------------------------------ drawing */
@@ -162,6 +290,15 @@ void app_draw_app_bar(void) {
     float w2 = ui_text_width("Brew", 0.62f);
     ui_rrect(18 + w + w2, 8, 30, 15, 4, COL_PANEL_HI);
     ui_text(33 + w + w2, 8, 0.42f, COL_DIM, 1, "3DS");
+
+    int act = queue_active_count();
+    if (act > 0) { /* queue indicator */
+        char q[16];
+        snprintf(q, sizeof q, "DL %d", act);
+        float qw = ui_text_width(q, 0.42f) + 12;
+        ui_rrect(54 + w + w2, 8, qw, 15, 4, RGBA(0x1d, 0x4d, 0x37, 0xff));
+        ui_text(54 + w + w2 + qw / 2, 8, 0.42f, COL_OK, 1, q);
+    }
 
     char info[64], n[16];
     app_fmt_count(app.cat.count, n, sizeof n);
@@ -181,7 +318,7 @@ void app_draw_footer(const char *hint) {
     ui_rect(0, 212, TOP_W, 1, COL_LINE);
     if (status_msg_visible()) ui_text_fit(TOP_W / 2, 218, 0.5f, status_col, 1, status, TOP_W - 20);
     else if (queue_line[0]) ui_text_fit(TOP_W / 2, 218, 0.5f, COL_OK, 1, queue_line, TOP_W - 20);
-    else ui_text(TOP_W / 2, 219, 0.45f, COL_DIM, 1, hint);
+    else ui_text_fit(TOP_W / 2, 219, 0.45f, COL_DIM, 1, hint, TOP_W - 20);
 }
 
 void app_draw_status(void) { app_draw_footer(""); }
@@ -235,11 +372,13 @@ static void draw_progress_overlay(void) {
 static void draw_screens(void) {
     ui_target_top();
     switch (app.scr) {
+    case SCR_HOME:    home_draw_top(); break;
     case SCR_DETAILS: details_draw_top(); break;
     default:          browse_draw_top(); break;
     }
     ui_target_bottom();
     switch (app.scr) {
+    case SCR_HOME:    home_draw_bottom(); break;
     case SCR_DETAILS: details_draw_bottom(); break;
     default:          browse_draw_bottom(); break;
     }
@@ -253,12 +392,22 @@ void app_draw_frame(void) {
 }
 
 int app_art_game(void) {
-    return app.scr == SCR_DETAILS ? details_art_game() : -1;
+    switch (app.scr) {
+    case SCR_HOME:    return home_art_game();
+    case SCR_DETAILS: return details_art_game();
+    default:          return -1;
+    }
 }
 
 void app_open(ScreenId s) {
     app.prev = app.scr;
     app.scr = s;
+    switch (s) {
+    case SCR_HOME:    home_enter(); break;
+    case SCR_DETAILS: details_enter(); break;
+    case SCR_BROWSE:  browse_enter(); break;
+    default:          break;
+    }
 }
 
 /* modal yes/no dialog on the bottom screen */
@@ -287,7 +436,7 @@ bool app_confirm(const char *question, const char *detail, const char *yes) {
     return false;
 }
 
-/* ------------------------------------------------------------ actions */
+/* ------------------------------------------------------------ refresh */
 
 static bool on_progress(double now, double total, void *user) {
     (void)user;
@@ -323,23 +472,90 @@ static NetResult run_download(const char *url, const char *path, const char *lab
     return r;
 }
 
-void app_refresh_catalogs(void) {
-    char url[400], err[128];
-    get_catalog_url(url, sizeof url);
-    app_mkdirs(APP_DIR);
-    NetResult r = run_download(url, CACHE_PATH, "Updating game list", "Checking for new games...",
-                               err, sizeof err);
-    if (r == NET_OK && load_best_catalog()) {
-        char n[16];
-        app_fmt_count(app.cat.count, n, sizeof n);
-        app_status(COL_OK, "Game list updated: %s games", n);
-    } else if (r == NET_CANCELLED) {
-        app_status(COL_WARN, "Update cancelled");
-    } else {
-        load_best_catalog();
-        app_status(COL_ERR, "Update failed: %.80s", err);
+/* Downloads one source's catalog to <id>.json.tmp, checks it parses with at least one game,
+   then replaces <id>.json. A bad download never replaces a good cache. */
+static NetResult fetch_source(const Source *s, int i, int n, char *err, size_t errlen) {
+    char path[160], tmp[170], title[96];
+    snprintf(path, sizeof path, "%s/%.31s.json", SOURCES_DIR, s->id);
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    snprintf(title, sizeof title, "%.63s (%d of %d)", s->name, i + 1, n);
+    NetResult r = run_download(s->url, tmp, "Updating game list", title, err, errlen);
+    if (r != NET_OK) { remove(tmp); return r; }
+    Catalog scratch;
+    memset(&scratch, 0, sizeof scratch);
+    int added = catalog_append_file(&scratch, tmp, i, s->id, s->official);
+    catalog_free(&scratch);
+    if (added <= 0) {
+        remove(tmp);
+        snprintf(err, errlen, "%s: not a valid game list", s->name);
+        return NET_FAIL;
     }
-    screens_on_reload();
+    if (!replace_file(tmp, path)) {
+        snprintf(err, errlen, "%s: couldn't save the list", s->name);
+        return NET_FAIL;
+    }
+    return NET_OK;
+}
+
+void app_refresh_catalogs(void) {
+    static Source approved[MAX_SOURCES], active[MAX_SOURCES]; /* app.sources stays in use while drawing */
+    char cat_url[400], src_url[400], err[128] = "", first_err[128] = "";
+    get_urls(cat_url, sizeof cat_url, src_url, sizeof src_url);
+    app_mkdirs(SOURCES_DIR);
+    bool cancelled = false;
+    int ok = 0, failed = 0;
+
+    /* 1. the approved sources list (on failure the cached copy, else built in, is used) */
+    if (src_url[0]) {
+        char tmp[96];
+        snprintf(tmp, sizeof tmp, "%s.tmp", SOURCES_CACHE);
+        NetResult r = run_download(src_url, tmp, "Updating game list", "Checking sources...",
+                                   err, sizeof err);
+        if (r == NET_CANCELLED) cancelled = true;
+        bool valid = false;
+        if (r == NET_OK) {
+            char *txt = read_text(tmp, 256 * 1024);
+            Source *chk = active; /* scratch */
+            valid = txt && sources_parse_approved(txt, chk, MAX_SOURCES) > 0;
+            free(txt);
+        }
+        if (valid) replace_file(tmp, SOURCES_CACHE);
+        else remove(tmp);
+    }
+
+    /* 2. every active source's catalog; one failing doesn't stop the others */
+    if (!cancelled) {
+        int na = load_approved(approved, cat_url, src_url[0] != 0);
+        int n = sources_active(approved, na, &app.store, active, MAX_SOURCES);
+        for (int i = 0; i < n; i++) {
+            err[0] = 0;
+            NetResult r = fetch_source(&active[i], i, n, err, sizeof err);
+            if (r == NET_CANCELLED) { cancelled = true; break; }
+            if (r == NET_OK) ok++;
+            else {
+                failed++;
+                if (!first_err[0]) snprintf(first_err, sizeof first_err, "%s", err[0] ? err : "Unknown error");
+            }
+        }
+    }
+
+    app_reload();
+    char cnt[16];
+    app_fmt_count(app.cat.count, cnt, sizeof cnt);
+    if (cancelled) app_status(COL_WARN, "Update cancelled");
+    else if (failed == 0) app_status(COL_OK, "Game list updated: %s games", cnt);
+    else if (ok > 0) app_status(COL_WARN, "%s games - %d source%s failed: %.60s", cnt, failed,
+                                failed == 1 ? "" : "s", first_err);
+    else app_status(COL_ERR, "Update failed: %.80s", first_err);
+}
+
+/* ------------------------------------------------------------ actions */
+
+static bool queue_game(int gi) {
+    const Game *g = &app.cat.games[gi];
+    char path[256];
+    app_rom_path(gi, path, sizeof path);
+    return queue_add(g->id, g->title, g->url, path);
 }
 
 void app_download(int gi) {
@@ -350,29 +566,48 @@ void app_download(int gi) {
         app_status(COL_WARN, "Download cancelled");
         return;
     }
-    char path[256];
-    app_rom_path(gi, path, sizeof path);
-    if (queue_add(g->id, g->title, g->url, path)) app_status(COL_OK, "Queued %s", g->title);
+    if (queue_game(gi)) app_status(COL_OK, "Queued %s", g->title);
     else app_status(COL_ERR, "Can't queue this game right now");
+}
+
+int app_update_all(void) {
+    if (!app.net) { app_status(COL_ERR, "No network connection"); return 0; }
+    int n = 0;
+    for (int gi = 0; gi < app.cat.count; gi++)
+        if (app_has_update(gi) && !queue_is_pending(app.cat.games[gi].id) && queue_game(gi)) n++;
+    if (n) app_status(COL_OK, "Queued %d update%s", n, n == 1 ? "" : "s");
+    else app_status(COL_WARN, "No updates to queue");
+    return n;
+}
+
+void app_toggle_fav(int gi) {
+    const Game *g = &app.cat.games[gi];
+    store_toggle_fav(&app.store, g->id);
+    bool on = store_is_fav(&app.store, g->id);
+    if (store_save_favorites(&app.store))
+        app_status(on ? COL_OK : COL_WARN, on ? "Added to favorites" : "Removed from favorites");
+    else app_status(COL_ERR, "Couldn't save favorites");
+    app.rows_dirty = true;
 }
 
 void app_poll_queue(void) {
     QItem fin[8];
     int n = queue_take_finished(fin, 8);
     for (int i = 0; i < n; i++) {
-        const Game *g = NULL;
-        for (int k = 0; k < app.cat.count; k++) {
-            if (strcmp(app.cat.games[k].id, fin[i].id) != 0) continue;
-            g = &app.cat.games[k];
-            if (installed) installed[k] = -1; /* re-stat on next use */
-            break;
-        }
-        if (fin[i].state == Q_CANCELLED) continue; /* file was removed; installed[] reset above */
+        char buf[200];
         if (fin[i].state == Q_DONE) {
-            if (g) app_status(COL_OK, "Saved to sd:/roms/%s/%s", g->sys, g->file);
-            else app_status(COL_OK, "Saved %s", fin[i].title);
-        } else {
+            char date[16];
+            today(date);
+            store_set_installed(&app.store, fin[i].id, fin[i].url, fin[i].path, date);
+            store_save_installed(&app.store);
+            app.rows_dirty = true;
+            app_status(COL_OK, "Saved to %.100s", pretty_path(fin[i].path, buf, sizeof buf));
+        } else if (fin[i].state == Q_FAILED) {
             app_status(COL_ERR, "Download failed: %.80s", fin[i].err);
+        } else if (fin[i].state == Q_CANCELLED) { /* the completed file was deleted */
+            store_remove_installed(&app.store, fin[i].id);
+            store_save_installed(&app.store);
+            app.rows_dirty = true;
         }
     }
 
@@ -396,13 +631,21 @@ void app_poll_queue(void) {
 
 void app_delete(int gi) {
     const Game *g = &app.cat.games[gi];
-    if (!app_is_installed(gi)) return;
-    if (!app_confirm("Delete this game?", g->title, GLYPH_A " Delete")) return;
+    const InstRec *rec = store_installed(&app.store, g->id);
+    if (!rec) return;
+    if (queue_is_pending(g->id)) { app_status(COL_WARN, "Cancel the download first"); return; }
     char path[256];
-    app_rom_path(gi, path, sizeof path);
-    if (remove(path) == 0) app_status(COL_WARN, "Deleted %s", g->file);
-    else app_status(COL_ERR, "Couldn't delete the file");
-    installed[gi] = -1;
+    snprintf(path, sizeof path, "%s", rec->path); /* rec is freed by store_remove_installed */
+    if (!app_confirm("Delete this game?", g->title, GLYPH_A " Delete")) return;
+    if (remove(path) == 0 || !app_file_exists(path)) {
+        store_remove_installed(&app.store, g->id);
+        store_save_installed(&app.store);
+        app.rows_dirty = true;
+        const char *base = strrchr(path, '/');
+        app_status(COL_WARN, "Deleted %s", base ? base + 1 : path);
+    } else {
+        app_status(COL_ERR, "Couldn't delete the file");
+    }
 }
 
 /* ------------------------------------------------------------ input */
@@ -432,8 +675,6 @@ void ensure_visible(Scroll *s, float top, float h, float view_h, float max) {
     s->vel = 0;
 }
 
-static int touch_last_x, touch_last_y;
-
 int app_touch(u32 down, u32 held) {
     int ev = 0;
     touchPosition t;
@@ -444,20 +685,18 @@ int app_touch(u32 down, u32 held) {
         if (!(held & KEY_TOUCH) && t.px == 0 && t.py == 0) return 0;
         touch.active = true;
         touch.moved = false;
-        touch.x0 = t.px;
-        touch.y0 = t.py;
-        touch_last_x = t.px;
-        touch_last_y = t.py;
+        touch.x0 = touch.x = t.px;
+        touch.y0 = touch.y = t.py;
         ev |= TOUCH_DOWN;
     } else if (touch.active && (held & KEY_TOUCH)) {
         if (abs(t.py - touch.y0) > 6 || abs(t.px - touch.x0) > 6) touch.moved = true;
         if (touch.moved) {
-            touch.dx = t.px - touch_last_x;
-            touch.dy = t.py - touch_last_y;
+            touch.dx = t.px - touch.x;
+            touch.dy = t.py - touch.y;
             ev |= TOUCH_DRAG;
         }
-        touch_last_x = t.px;
-        touch_last_y = t.py;
+        touch.x = t.px;
+        touch.y = t.py;
     }
     /* released (also covers press+release in the same frame) */
     if (touch.active && !(held & KEY_TOUCH)) {
@@ -466,4 +705,46 @@ int app_touch(u32 down, u32 held) {
         if (!touch.moved) ev |= TOUCH_TAP;
     }
     return ev;
+}
+
+/* ------------------------------------------------------------ shared widgets */
+
+/* chip that wraps to the next line when it would pass max_x */
+void app_draw_chip(float *x, float *y, float x0, float max_x, const char *txt, u32 bg, u32 fg) {
+    float w = ui_text_width(txt, 0.42f) + 14;
+    if (w > max_x - x0) w = max_x - x0;
+    if (*x + w > max_x && *x > x0) { *x = x0; *y += 21; }
+    ui_rrect(*x, *y, w, 17, 6, bg);
+    ui_text_fit(*x + w / 2, *y + 1, 0.42f, fg, 1, txt, w - 10);
+    *x += w + 6;
+}
+
+void app_draw_state_chips(int gi, float *x, float *y, float x0, float max_x) {
+    if (app_has_update(gi)) app_draw_chip(x, y, x0, max_x, "Update available", RGBA(0x5a, 0x3a, 0x12, 0xff), COL_BRAND);
+    else if (app_is_installed(gi)) app_draw_chip(x, y, x0, max_x, "Installed", RGBA(0x1d, 0x4d, 0x37, 0xff), COL_OK);
+    else app_draw_chip(x, y, x0, max_x, "Not downloaded", COL_PANEL_HI, COL_DIM);
+    if (store_is_fav(&app.store, app.cat.games[gi].id))
+        app_draw_chip(x, y, x0, max_x, "Favorite", RGBA(0x4d, 0x42, 0x12, 0xff), COL_WARN);
+    if (app_is_new(gi)) app_draw_chip(x, y, x0, max_x, "NEW", COL_BRAND, RGBA(0x10, 0x10, 0x16, 0xff));
+    if (app_is_custom(gi)) app_draw_chip(x, y, x0, max_x, "Unchecked source", COL_PANEL_HI, COL_DIM);
+}
+
+void app_draw_art_frame(float x, float y) {
+    float fw = ART_BOX_W + 6, fh = ART_BOX_H + 6;
+    ui_rrect(x, y, fw, fh, 8, COL_BAR);
+    ArtState st = art_state();
+    if (st == ART_READY) {
+        int w, h;
+        const C2D_Image *im = art_image(&w, &h);
+        float s = fminf((float)ART_BOX_W / w, (float)ART_BOX_H / h);
+        s = s >= 1.0f ? floorf(s) : s; /* whole-number zoom keeps pixel art crisp */
+        float dw = w * s, dh = h * s;
+        C2D_DrawImageAt(*im, x + (fw - dw) / 2, y + (fh - dh) / 2, 0.5f, NULL, s, s);
+    } else if (st == ART_LOADING) {
+        int phase = (int)(osGetTime() / 250 % 4);
+        for (int i = 0; i < 3; i++)
+            ui_circle(x + fw / 2 - 14 + i * 14, y + fh / 2, 4, i == phase % 3 ? COL_BRAND : COL_FAINT);
+    } else {
+        ui_text(x + fw / 2, y + fh / 2 - 8, 0.45f, COL_FAINT, 1, app.net ? "No image" : "Offline");
+    }
 }

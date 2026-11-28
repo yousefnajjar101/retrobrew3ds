@@ -40,6 +40,11 @@ CFLAGS  := -g -Wall -O2 -mword-relocations \
 CFLAGS  += $(INCLUDE) -D__3DS__
 ifneq ($(strip $(CATALOG_URL)),)
 CFLAGS  += -DCATALOG_URL=\"$(CATALOG_URL)\"
+# approved sources list next to the catalog: .../catalog/catalog.json -> .../sources/sources.json
+SOURCES_URL ?= $(subst catalog/catalog.json,sources/sources.json,$(CATALOG_URL))
+ifneq ($(SOURCES_URL),$(CATALOG_URL))
+CFLAGS  += -DSOURCES_URL=\"$(SOURCES_URL)\"
+endif
 endif
 
 CFLAGS  += $(CFLAGS_EXTRA)

@@ -23,6 +23,11 @@ static int list_sel = 0;
 static const char *cur_sys = NULL; /* NULL = all */
 static char search[64] = "";
 static Scroll list_scroll = { 0, 0, -1 };
+static ScreenId back_to = SCR_BROWSE;
+/* list mode (Home "See all" / tile): a fixed set of games instead of a console filter */
+static int *list_items = NULL;
+static int list_n = 0;
+static char list_title[40];
 
 static bool ci_contains(const char *hay, const char *needle) {
     if (!needle[0]) return true;
@@ -40,9 +45,12 @@ static void build_view(void) {
     free(view);
     view = (int *)malloc(sizeof(int) * (app.cat.count ? app.cat.count : 1));
     view_count = 0;
-    for (int i = 0; i < app.cat.count; i++) {
+    int n = list_items ? list_n : app.cat.count;
+    for (int k = 0; k < n; k++) {
+        int i = list_items ? list_items[k] : k;
+        if (i < 0 || i >= app.cat.count) continue;
         Game *g = &app.cat.games[i];
-        if (cur_sys && strcmp(g->sys, cur_sys) != 0) continue;
+        if (!list_items && cur_sys && strcmp(g->sys, cur_sys) != 0) continue;
         if (search[0] && !ci_contains(g->title, search) && !ci_contains(g->dev, search))
             continue;
         view[view_count++] = i;
@@ -51,7 +59,16 @@ static void build_view(void) {
     list_scroll = (Scroll){ 0, 0, -1 };
 }
 
-void details_on_reload(void) { build_view(); }
+static void end_list_mode(void) {
+    free(list_items);
+    list_items = NULL;
+    list_n = 0;
+}
+
+void details_on_reload(void) {
+    end_list_mode(); /* indices are stale; fall back to the console (or all) */
+    build_view();
+}
 
 void details_enter(void) {}
 
@@ -60,11 +77,36 @@ int details_art_game(void) {
 }
 
 void details_open_sys(const char *sys) {
+    end_list_mode();
     cur_sys = sys;
     search[0] = 0;
     app_status_clear();
+    if (app.scr != SCR_DETAILS) back_to = app.scr;
     app_open(SCR_DETAILS);
     build_view();
+}
+
+void details_open_list(const int *items, int n, const char *title, const char *sys, int sel_gi) {
+    end_list_mode();
+    list_items = (int *)malloc(sizeof(int) * (n > 0 ? n : 1));
+    if (list_items) {
+        if (n > 0) memcpy(list_items, items, sizeof(int) * n);
+        list_n = n;
+    }
+    snprintf(list_title, sizeof list_title, "%s", title ? title : "");
+    cur_sys = sys;
+    search[0] = 0;
+    app_status_clear();
+    if (app.scr != SCR_DETAILS) back_to = app.scr;
+    app_open(SCR_DETAILS);
+    build_view();
+    for (int r = 0; r < view_count; r++)
+        if (view[r] == sel_gi) {
+            list_sel = r;
+            float maxs = view_count * (float)ROW_H - LIST_H;
+            ensure_visible(&list_scroll, r * (float)ROW_H, ROW_H, LIST_H, maxs > 0 ? maxs : 0);
+            break;
+        }
 }
 
 void details_search(bool all) {
@@ -79,48 +121,19 @@ void details_search(bool all) {
     if (b == SWKBD_BUTTON_CONFIRM) snprintf(search, sizeof search, "%s", buf);
     else if (b == SWKBD_BUTTON_LEFT) search[0] = 0;
     else return;
-    if (all) cur_sys = NULL; /* search from the menu = search everything */
-    if (app.scr != SCR_DETAILS) app_open(SCR_DETAILS);
+    if (all) { cur_sys = NULL; end_list_mode(); } /* search from the menu = search everything */
+    if (app.scr != SCR_DETAILS) { back_to = app.scr; app_open(SCR_DETAILS); }
     build_view();
 }
 
 static void back(void) {
-    app_open(SCR_BROWSE);
+    end_list_mode();
+    app_open(back_to);
     search[0] = 0;
     app_status_clear();
 }
 
 /* ------------------------------------------------------------ drawing */
-
-/* chip that wraps to the next line when it would pass max_x */
-static void draw_chip(float *x, float *y, float x0, float max_x, const char *txt, u32 bg, u32 fg) {
-    float w = ui_text_width(txt, 0.42f) + 14;
-    if (w > max_x - x0) w = max_x - x0;
-    if (*x + w > max_x && *x > x0) { *x = x0; *y += 21; }
-    ui_rrect(*x, *y, w, 17, 6, bg);
-    ui_text_fit(*x + w / 2, *y + 1, 0.42f, fg, 1, txt, w - 10);
-    *x += w + 6;
-}
-
-static void draw_art_frame(float x, float y) {
-    float fw = ART_BOX_W + 6, fh = ART_BOX_H + 6;
-    ui_rrect(x, y, fw, fh, 8, COL_BAR);
-    ArtState st = art_state();
-    if (st == ART_READY) {
-        int w, h;
-        const C2D_Image *im = art_image(&w, &h);
-        float s = fminf((float)ART_BOX_W / w, (float)ART_BOX_H / h);
-        s = s >= 1.0f ? floorf(s) : s; /* whole-number zoom keeps pixel art crisp */
-        float dw = w * s, dh = h * s;
-        C2D_DrawImageAt(*im, x + (fw - dw) / 2, y + (fh - dh) / 2, 0.5f, NULL, s, s);
-    } else if (st == ART_LOADING) {
-        int phase = (int)(osGetTime() / 250 % 4);
-        for (int i = 0; i < 3; i++)
-            ui_circle(x + fw / 2 - 14 + i * 14, y + fh / 2, 4, i == phase % 3 ? COL_BRAND : COL_FAINT);
-    } else {
-        ui_text(x + fw / 2, y + fh / 2 - 8, 0.45f, COL_FAINT, 1, app.net ? "No image" : "Offline");
-    }
-}
 
 void details_draw_top(void) {
     ui_vgrad(0, 0, TOP_W, SCR_H, COL_BG_TOP1, COL_BG_TOP2);
@@ -137,7 +150,6 @@ void details_draw_top(void) {
     int gi = view[list_sel];
     Game *g = &app.cat.games[gi];
     u32 acc = app_sys_color(g->sys);
-    bool have = app_is_installed(gi);
 
     /* console badge + position */
     char sh[12], pos[32];
@@ -152,7 +164,7 @@ void details_draw_top(void) {
 
     if (g->art[0]) {
         /* art on the left, text column on the right */
-        draw_art_frame(14, 64);
+        app_draw_art_frame(14, 64);
         float cx0 = 14 + ART_BOX_W + 6 + 12, cw = TOP_W - cx0 - 12;
         int tl = ui_text_wrap(cx0, 62, 0.64f, 20, COL_TEXT, g->title, cw, 3);
         float y = 62 + tl * 20 + 2;
@@ -161,10 +173,9 @@ void details_draw_top(void) {
         ui_text_fit(cx0, y, 0.45f, COL_DIM, 0, by, cw);
         y += 20;
         float cx = cx0;
-        if (have) draw_chip(&cx, &y, cx0, cx0 + cw, "Installed", RGBA(0x1d, 0x4d, 0x37, 0xff), COL_OK);
-        else draw_chip(&cx, &y, cx0, cx0 + cw, "Not downloaded", COL_PANEL_HI, COL_DIM);
-        if (g->date[0]) draw_chip(&cx, &y, cx0, cx0 + cw, g->date, COL_PANEL, COL_DIM);
-        if (g->license[0]) draw_chip(&cx, &y, cx0, cx0 + cw, g->license, COL_PANEL, COL_DIM);
+        app_draw_state_chips(gi, &cx, &y, cx0, cx0 + cw);
+        if (g->date[0]) app_draw_chip(&cx, &y, cx0, cx0 + cw, g->date, COL_PANEL, COL_DIM);
+        if (g->license[0]) app_draw_chip(&cx, &y, cx0, cx0 + cw, g->license, COL_PANEL, COL_DIM);
         y += 24;
         int max_lines = (int)((208 - y) / 14);
         ui_text_wrap(cx0, y, 0.43f, 14, RGBA(0xc9, 0xcf, 0xdc, 0xff),
@@ -178,10 +189,9 @@ void details_draw_top(void) {
         ui_text_fit(14, y, 0.5f, COL_DIM, 0, by, TOP_W - 28);
         y += 22;
         float cx = 14;
-        if (have) draw_chip(&cx, &y, 14, TOP_W - 14, "Installed", RGBA(0x1d, 0x4d, 0x37, 0xff), COL_OK);
-        else draw_chip(&cx, &y, 14, TOP_W - 14, "Not downloaded", COL_PANEL_HI, COL_DIM);
-        if (g->date[0]) draw_chip(&cx, &y, 14, TOP_W - 14, g->date, COL_PANEL, COL_DIM);
-        if (g->license[0]) draw_chip(&cx, &y, 14, TOP_W - 14, g->license, COL_PANEL, COL_DIM);
+        app_draw_state_chips(gi, &cx, &y, 14, TOP_W - 14);
+        if (g->date[0]) app_draw_chip(&cx, &y, 14, TOP_W - 14, g->date, COL_PANEL, COL_DIM);
+        if (g->license[0]) app_draw_chip(&cx, &y, 14, TOP_W - 14, g->license, COL_PANEL, COL_DIM);
         y += 26;
         int max_lines = (int)((206 - y) / 16);
         ui_text_wrap(14, y, 0.48f, 16, RGBA(0xc9, 0xcf, 0xdc, 0xff),
@@ -190,7 +200,7 @@ void details_draw_top(void) {
 
     const SystemInfo *s = system_find(g->sys);
     char hint[96];
-    snprintf(hint, sizeof hint, "Plays in %s", s ? s->player : "?");
+    snprintf(hint, sizeof hint, "Plays in %s    SELECT Favorite", s ? s->player : "?");
     if (app_status_visible()) app_draw_status();
     else {
         ui_rect(0, 212, TOP_W, 28, COL_BAR);
@@ -251,6 +261,7 @@ void details_draw_bottom(void) {
     /* header */
     char title[96];
     if (search[0]) snprintf(title, sizeof title, "\"%s\"", search);
+    else if (list_items) snprintf(title, sizeof title, "%s", list_title);
     else snprintf(title, sizeof title, "%s", cur_sys ? app_sys_name(cur_sys) : "All games");
     app_draw_bottom_header(title, true, true, false);
     if (search[0]) { /* clear-search pill next to the title */
@@ -269,7 +280,8 @@ void details_draw_bottom(void) {
             ui_button(8, FOOTER_Y + 6, 204, 30, "Queued - " GLYPH_B " Cancel", 0.55f,
                       COL_PANEL_HI, COL_WARN);
         else
-            ui_button(8, FOOTER_Y + 6, 204, 30, have ? "Re-download" : "Download", 0.55f,
+            ui_button(8, FOOTER_Y + 6, 204, 30,
+                      app_has_update(gi) ? "Update" : have ? "Re-download" : "Download", 0.55f,
                       app.net ? acc : COL_PANEL, app.net ? RGBA(0x0e, 0x10, 0x16, 0xff) : COL_FAINT);
         ui_button(218, FOOTER_Y + 6, 94, 30, "Delete", 0.5f,
                   have ? RGBA(0x5a, 0x23, 0x27, 0xff) : COL_PANEL, have ? COL_ERR : COL_FAINT);
@@ -321,6 +333,7 @@ static void handle_buttons(u32 down, u32 rep) {
         return;
     }
     if (down & KEY_Y) { details_search(false); return; }
+    if ((down & KEY_SELECT) && view_count > 0) app_toggle_fav(view[list_sel]);
     if ((down & KEY_A) && view_count > 0) app_download(view[list_sel]);
     if ((down & KEY_X) && view_count > 0) app_delete(view[list_sel]);
 }
@@ -336,4 +349,5 @@ void details_input(u32 down, u32 held, u32 up, u32 rep) {
     if (ev & TOUCH_TAP) handle_tap(touch.x0, touch.y0);
     if (app.scr == SCR_DETAILS) handle_buttons(down, rep);
     scroll_update(&list_scroll, list_max_scroll());
+    if (app.scr == SCR_DETAILS) app.details_game = details_art_game();
 }

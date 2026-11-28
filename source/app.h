@@ -5,40 +5,56 @@
 #include <stddef.h>
 
 #include "catalog.h"
+#include "feed.h"
+#include "sources.h"
+#include "store.h"
 #include "ui.h"
 
-#define APP_VERSION "1.2.0"
+#define APP_VERSION "2.0.0"
 #define APP_DIR "sdmc:/3ds/RetroBrew"
-#define ROM_ROOT "sdmc:/roms"
+#define SOURCES_DIR APP_DIR "/sources"
 
 /* bottom screen header height, shared by every screen */
 #define HEADER_H 34
+#define MAX_ROWS 24
 
 typedef enum { SCR_HOME, SCR_BROWSE, SCR_DETAILS, SCR_DOWNLOADS, SCR_SOURCES, SCR_SETTINGS } ScreenId;
 
 typedef struct {
-    Catalog cat;
-    bool net;
-    ScreenId scr, prev;
-    int details_game; /* index into cat.games */
+    Catalog cat; Store store;
+    Source sources[MAX_SOURCES]; int n_sources;   /* active, in catalog src order */
+    Source approved[MAX_SOURCES]; int n_approved;
+    bool net; ScreenId scr, prev;
+    int details_game;                  /* index into cat.games */
+    FeedRow rows[MAX_ROWS]; int n_rows; bool rows_dirty;
 } App;
 extern App app;
 
-void app_refresh_catalogs(void); /* modal: download the catalog, then reload */
-void app_reload(void);           /* load the best catalog on SD/romfs, tell the screens */
+/* modal: fetch sources.json + every active source into APP_DIR/sources/, then reload */
+void app_refresh_catalogs(void);
+/* approved list from cache + sources_load_all + romfs fallback + store_migrate + rows_dirty */
+void app_reload(void);
 void app_status(u32 col, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void app_status_clear(void);
 bool app_status_visible(void);   /* a status message or the queue line is showing */
 void app_draw_status(void);      /* top footer bar with the status/queue line (empty otherwise) */
 void app_draw_footer(const char *hint); /* top footer: status, else queue line, else hint */
 void app_open(ScreenId s);       /* sets prev, scr */
-void app_download(int gi);       /* queue the game (or cancel it if already queued) */
-void app_delete(int gi);         /* confirm, then remove the file */
-void app_poll_queue(void);       /* each frame: finished downloads -> status, queue line */
+void app_download(int gi);       /* store_rom_path + queue_add (cancels if already queued) */
+void app_delete(int gi);         /* confirm, remove file at InstRec path, store_remove_installed, save */
+void app_poll_queue(void);       /* queue_take_finished -> store_set_installed + save, status msg */
 bool app_confirm(const char *q, const char *detail, const char *yes);
 void app_draw_frame(void);       /* draws the current screen on both screens (+ overlays) */
 int  app_art_game(void);         /* game whose big art the current screen wants, -1 = none */
+bool app_update_rows(void);      /* rebuilds app.rows if rows_dirty; true if rebuilt */
+int  app_update_all(void);       /* queues every installed game with an update; returns count */
+void app_toggle_fav(int gi);     /* toggle + save + rows_dirty + status */
+
+/* per-game state */
 bool app_is_installed(int gi);
+bool app_has_update(int gi);
+bool app_is_new(int gi);         /* added within 14 days of the catalog's updated date */
+bool app_is_custom(int gi);      /* from a custom (unchecked) source */
 void app_rom_path(int gi, char *out, size_t n);
 
 /* shared drawing helpers */
@@ -48,6 +64,11 @@ void app_sys_short(const char *id, char *out, size_t n);
 u32  app_dim_color(u32 c, float f);
 void app_fmt_count(int n, char *out, size_t sz);
 void app_draw_app_bar(void);
+/* chip that wraps to the next line when it would pass max_x */
+void app_draw_chip(float *x, float *y, float x0, float max_x, const char *txt, u32 bg, u32 fg);
+/* Installed / Update available / Not downloaded, Favorite, NEW, Unchecked source */
+void app_draw_state_chips(int gi, float *x, float *y, float x0, float max_x);
+void app_draw_art_frame(float x, float y); /* big art (art.h) in a 166x150 frame */
 void app_draw_bottom_header(const char *title, bool back, bool search_btn, bool update_btn);
 void app_mkdirs(const char *path);
 bool app_file_exists(const char *p);
@@ -63,6 +84,7 @@ enum { TOUCH_DOWN = 1, TOUCH_DRAG = 2, TOUCH_TAP = 4, TOUCH_UP = 8 };
 typedef struct {
     bool active, moved; /* finger down; moved more than 6 px since the press */
     int x0, y0;         /* where the press started */
+    int x, y;           /* last position while held */
     int dx, dy;         /* movement this frame (only while moved) */
 } TouchState;
 extern TouchState touch;
