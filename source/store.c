@@ -324,14 +324,32 @@ static void default_path(const Store *s, const Game *g, char *out, size_t n) {
     snprintf(out, n, "%s/%s/%s", s->set.rom_root, g->sys ? g->sys : "", g->file ? g->file : "");
 }
 
+/* FAT is case-insensitive, so compare paths ASCII case-insensitively. */
+static bool path_eq_ci(const char *a, const char *b) {
+    for (; *a && *b; a++, b++) {
+        char x = *a, y = *b;
+        if (x >= 'A' && x <= 'Z') x = (char)(x + 32);
+        if (y >= 'A' && y <= 'Z') y = (char)(y + 32);
+        if (x != y) return false;
+    }
+    return *a == *b;
+}
+
+static bool path_taken(const Store *s, const char *id, const char *path) {
+    for (int i = 0; i < s->n_inst; i++)
+        if (path_eq_ci(s->inst[i].path, path) && strcmp(s->inst[i].id, id) != 0) return true;
+    return false;
+}
+
 int store_migrate(Store *s, const Catalog *c, FileExistsFn exists, const char *date) {
     int added = 0;
     for (int i = 0; i < c->count; i++) {
         const Game *g = &c->games[i];
-        if (!g->id || !g->url || find_inst(s, g->id) >= 0) continue;
+        if (!g->id || !g->url || !g->sys || !g->sys[0] || !g->file || !g->file[0]) continue;
+        if (find_inst(s, g->id) >= 0) continue;
         char path[300];
         default_path(s, g, path, sizeof path);
-        if (exists(path)) {
+        if (exists(path) && !path_taken(s, g->id, path)) {
             store_set_installed(s, g->id, g->url, path, date);
             added++;
         }
@@ -339,13 +357,9 @@ int store_migrate(Store *s, const Catalog *c, FileExistsFn exists, const char *d
     return added;
 }
 
-static bool path_taken(const Store *s, const char *id, const char *path) {
-    for (int i = 0; i < s->n_inst; i++)
-        if (strcmp(s->inst[i].path, path) == 0 && strcmp(s->inst[i].id, id) != 0) return true;
-    return false;
-}
-
 void store_rom_path(const Store *s, const Game *g, char *out, size_t n) {
+    const InstRec *rec = store_installed(s, g->id);
+    if (rec) { snprintf(out, n, "%s", rec->path); return; }
     default_path(s, g, out, n);
     if (!path_taken(s, g->id, out)) return;
     char base[300];

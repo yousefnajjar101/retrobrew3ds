@@ -9,7 +9,8 @@ MODS    := ../source/catalog.c ../source/store.c ../source/cJSON.c
 
 .PHONY: test clean
 test: $(BINS)
-	@set -e; for b in $(BINS); do ./$$b; done
+	@set -e; for b in $(BINS); do \
+	  if setarch $$(uname -m) -R true >/dev/null 2>&1; then setarch $$(uname -m) -R ./$$b; else ./$$b; fi; done
 
 build/%: %.c t.h $(MODS) ../source/catalog.h ../source/store.h
 	@mkdir -p build
