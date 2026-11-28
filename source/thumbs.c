@@ -21,6 +21,8 @@
 #define RES_N       8   /* finished-but-not-uploaded ring */
 #define MAX_UPLOADS 4   /* per frame */
 #define FAILED_N    256
+#define FIT_W      (THUMB_W - 2) /* 1px transparent gutter all round */
+#define FIT_H      (THUMB_H - 2)
 #define ID_LEN      96
 #define URL_LEN     512
 
@@ -143,22 +145,27 @@ static int process_pass(void *session) {
 
         unsigned char *data = NULL;
         size_t len = 0;
+        u8 *px = NULL;
+        int w = 0, h = 0;
         bool cached = img_read_file(path, MAX_BYTES, &data, &len);
+        if (cached) {
+            px = img_decode_fit(data, len, FIT_W, FIT_H, &w, &h);
+            free(data);
+            data = NULL;
+            if (!px) { remove(path); cached = false; } /* corrupt cache file: refetch */
+        }
         bool cancelled = false;
-        if (!cached && session && url[0]) {
+        if (!px && session && url[0]) {
             char err[96];
             NetResult r = net_fetch_mem(session, url, MAX_BYTES, &data, &len, fetch_progress,
                                         (void *)id, err, sizeof err);
             if (r != NET_OK) { data = NULL; cancelled = r == NET_CANCELLED; }
         }
-        if (cancelled || quit) { free(data); continue; }
-
-        u8 *px = NULL;
-        int w = 0, h = 0;
-        if (data) {
-            px = img_decode_fit(data, len, THUMB_W, THUMB_H, &w, &h);
+        if (cancelled || quit) { free(data); free(px); continue; }
+        if (!px && data) {
+            px = img_decode_fit(data, len, FIT_W, FIT_H, &w, &h);
             free(data);
-            if (px && !cached) img_save_png(path, px, w, h);
+            if (px) img_save_png(path, px, w, h);
         }
         if (!px) { mark_failed(id, gen); continue; }
 
@@ -228,6 +235,8 @@ void thumbs_init(bool have_net) {
         subs[i].height = THUMB_H;
     }
 
+    if (!atlas_ok) { inited = true; return; } /* no texture: stay inert, no worker */
+
     s32 prio = 0x30;
     svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
     /* lower priority than the UI so decoding never stutters scrolling;
@@ -263,7 +272,7 @@ static int find_slot(const char *id, u32 h) {
 }
 
 void thumbs_want(const char *id, const char *url) {
-    if (!inited || !enabled || !id || !id[0] || !url || !url[0]) return;
+    if (!inited || !atlas_ok || !enabled || !id || !id[0] || !url || !url[0]) return;
     u32 h = hash_id(id);
     int s = find_slot(id, h);
     if (s >= 0) { slots[s].last = frame; return; } /* loaded: keep it from being evicted */
@@ -299,9 +308,10 @@ static inline u32 tile_offset(u32 x, u32 y) {
 
 static void write_slot(int s, const u8 *px, int w, int h) {
     u32 *d = (u32 *)atlas.data;
-    u32 sx = (u32)(s % GRID) * THUMB_W, sy = (u32)(s / GRID) * THUMB_H;
+    u32 gx = (u32)(s % GRID) * THUMB_W, gy = (u32)(s / GRID) * THUMB_H;
     for (u32 y = 0; y < THUMB_H; y++)
-        for (u32 x = 0; x < THUMB_W; x++) d[tile_offset(sx + x, sy + y)] = 0;
+        for (u32 x = 0; x < THUMB_W; x++) d[tile_offset(gx + x, gy + y)] = 0;
+    u32 sx = gx + (u32)(THUMB_W - w) / 2, sy = gy + (u32)(THUMB_H - h) / 2; /* centred */
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
             const u8 *p = px + ((size_t)y * w + x) * 4;
@@ -318,7 +328,7 @@ static void write_slot(int s, const u8 *px, int w, int h) {
 }
 
 void thumbs_update(void) {
-    if (!inited) return;
+    if (!inited || !atlas_ok) return;
     frame++;
 
     /* publish this frame's wanted list if it differs from the last one */
