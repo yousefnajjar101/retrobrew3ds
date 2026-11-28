@@ -25,6 +25,7 @@ static void screen_input(u32 down, u32 held, u32 up, u32 rep) {
     switch (app.scr) {
     case SCR_HOME:    home_input(down, held, up, rep); break;
     case SCR_DETAILS: details_input(down, held, up, rep); break;
+    case SCR_DOWNLOADS: downloads_input(down, held, up, rep); break;
     default:          browse_input(down, held, up, rep); break;
     }
 }

@@ -37,3 +37,9 @@ void details_on_reload(void);
 int  details_art_game(void);                /* shown game, -1 if none */
 /* shared top-screen layout: art, title, console, badges, source, description */
 void details_draw_info(int gi, const char *pos_text); /* pos_text may be NULL */
+
+/* Downloads: the background queue, with Cancel/Retry, Update all and Clear finished. B goes back. */
+void downloads_enter(void);
+void downloads_input(u32 down, u32 held, u32 up, u32 rep);
+void downloads_draw_top(void);
+void downloads_draw_bottom(void);

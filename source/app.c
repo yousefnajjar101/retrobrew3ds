@@ -469,12 +469,14 @@ static void draw_screens(void) {
     switch (app.scr) {
     case SCR_HOME:    home_draw_top(); break;
     case SCR_DETAILS: details_draw_top(); break;
+    case SCR_DOWNLOADS: downloads_draw_top(); break;
     default:          browse_draw_top(); break;
     }
     ui_target_bottom();
     switch (app.scr) {
     case SCR_HOME:    home_draw_bottom(); break;
     case SCR_DETAILS: details_draw_bottom(); break;
+    case SCR_DOWNLOADS: downloads_draw_bottom(); break;
     default:          browse_draw_bottom(); break;
     }
 }
@@ -502,6 +504,7 @@ void app_open(ScreenId s) {
     case SCR_HOME:    home_enter(); break;
     case SCR_DETAILS: details_enter(); break;
     case SCR_BROWSE:  browse_enter(); break;
+    case SCR_DOWNLOADS: downloads_enter(); break;
     default:          break;
     }
 }
@@ -679,6 +682,7 @@ int app_update_all(void) {
         if (app_has_update(gi) && !queue_is_pending(app.cat.games[gi].id) && queue_game(gi)) n++;
     if (n) app_status(COL_OK, "Queued %d update%s", n, n == 1 ? "" : "s");
     else app_status(COL_WARN, "No updates to queue");
+    app.rows_dirty = true;
     return n;
 }
 

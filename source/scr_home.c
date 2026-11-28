@@ -141,11 +141,7 @@ static void focus_tile(int r, int c) {
     ensure_visible(&hs[r], c * (float)TILE_PITCH, TILE + TILE_X0 * 2, BOT_W, row_max(r));
 }
 
-static void open_downloads(void) {
-    int act = queue_active_count();
-    if (act > 0) app_status(COL_OK, "Downloads: %d in queue", act);
-    else app_status(COL_DIM, "No downloads in progress");
-}
+static void open_downloads(void) { app_open(SCR_DOWNLOADS); }
 
 static void open_settings(void) {
     app_status(COL_DIM, "Settings aren't in this build yet");
@@ -255,7 +251,7 @@ void home_draw_bottom(void) {
     ui_rect(0, HEADER_H - 1, BOT_W, 1, COL_LINE);
     ui_button(HB_X(0), 5, HB_W, 24, "Search", 0.47f, COL_PANEL_HI, COL_TEXT);
     ui_button(HB_X(1), 5, HB_W, 24, "Browse", 0.47f, COL_PANEL_HI, COL_TEXT);
-    ui_button(HB_X(2), 5, HB_W, 24, "Queue", 0.47f, COL_PANEL_HI, COL_TEXT);
+    ui_button(HB_X(2), 5, HB_W, 24, "Downloads", 0.4f, COL_PANEL_HI, COL_TEXT);
     ui_button(HB_X(3), 5, HB_W, 24, "Settings", 0.47f, COL_PANEL_HI, COL_TEXT);
     int act = queue_active_count();
     if (act > 0) { /* count badge */
