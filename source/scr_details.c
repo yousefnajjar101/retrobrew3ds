@@ -11,6 +11,7 @@
 #include "screens.h"
 
 static int cur = -1;                 /* index into app.cat.games */
+static char cur_id[128] = "";        /* its id: indices change on reload */
 static ScreenId back_to = SCR_HOME;
 
 #define BTN_X   12
@@ -26,6 +27,7 @@ static ScreenId back_to = SCR_HOME;
 void details_open(int gi) {
     if (gi < 0 || gi >= app.cat.count) return;
     cur = gi;
+    snprintf(cur_id, sizeof cur_id, "%s", app.cat.games[gi].id);
     if (app.scr != SCR_DETAILS) back_to = app.scr;
     app_status_clear();
     app_open(SCR_DETAILS);
@@ -35,7 +37,11 @@ void details_open(int gi) {
 void details_enter(void) {}
 
 void details_on_reload(void) {
-    if (cur >= app.cat.count) cur = -1; /* indices changed; Back still works */
+    cur = -1; /* indices changed: find the game again by id */
+    for (int i = 0; cur_id[0] && i < app.cat.count; i++)
+        if (strcmp(app.cat.games[i].id, cur_id) == 0) { cur = i; break; }
+    app.details_game = cur;
+    if (cur < 0 && app.scr == SCR_DETAILS) app_open(back_to); /* game is gone */
 }
 
 int details_art_game(void) {
@@ -157,7 +163,7 @@ void details_draw_bottom(void) {
     if (q >= 0)
         ui_text(BOT_W / 2, PRI_Y + PRI_H + 3, 0.4f, COL_DIM, 1, "Tap or " GLYPH_A " to cancel");
     else if (have && !upd)
-        ui_text(BOT_W / 2, PRI_Y + PRI_H + 3, 0.4f, COL_DIM, 1, "Already on your SD card");
+        ui_text(BOT_W / 2, PRI_Y + PRI_H + 3, 0.4f, COL_DIM, 1, "Tap or " GLYPH_A " to download again");
 
     /* delete + favorite */
     ui_button(BTN_X, ROW2_Y, DEL_W, ROW2_H, GLYPH_X " Delete", 0.55f,
@@ -186,7 +192,8 @@ static void primary(void) {
     if (cur < 0) return;
     if (queue_is_pending(app.cat.games[cur].id) || !app_is_installed(cur) || app_has_update(cur))
         app_download(cur);
-    else app_status(COL_DIM, "Already installed");
+    else if (app_confirm("Download again?", app.cat.games[cur].title, "Re-download"))
+        app_download(cur);
 }
 
 static void handle_tap(int x, int y) {

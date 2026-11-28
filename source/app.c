@@ -662,12 +662,12 @@ static bool queue_game(int gi) {
 
 void app_download(int gi) {
     const Game *g = &app.cat.games[gi];
-    if (!app.net) { app_status(COL_ERR, "No network connection"); return; }
-    if (queue_is_pending(g->id)) {
+    if (queue_is_pending(g->id)) { /* cancel works offline too */
         queue_cancel(g->id);
         app_status(COL_WARN, "Download cancelled");
         return;
     }
+    if (!app.net) { app_status(COL_ERR, "No network connection"); return; }
     if (queue_game(gi)) app_status(COL_OK, "Queued %s", g->title);
     else app_status(COL_ERR, "Can't queue this game right now");
 }

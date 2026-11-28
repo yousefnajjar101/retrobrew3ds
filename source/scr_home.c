@@ -130,7 +130,7 @@ static void open_game(int r, int gi) {
 static void see_all(int r) {
     if (r < 0 || r >= app.n_rows) return;
     const FeedRow *row = &app.rows[r];
-    browse_open(row->kind == ROW_SYSTEM ? row->sys : NULL, row->kind, NULL);
+    browse_open(row->kind == ROW_SYSTEM ? row->sys : NULL, (int)row->kind, NULL);
 }
 
 static void focus_tile(int r, int c) {

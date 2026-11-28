@@ -47,6 +47,12 @@ static int *view = NULL;
 static int count = 0, sel = 0;
 static Scroll scroll = { 0, 0, -1 };
 static ScreenId back_to = SCR_HOME;
+static char sel_id[128] = "";     /* id of the selected game, survives a catalog reload */
+
+static void show_sel(void);
+static void remember_sel(void) {
+    snprintf(sel_id, sizeof sel_id, "%s", count > 0 ? app.cat.games[view[sel]].id : "");
+}
 
 /* ------------------------------------------------------------ list building */
 
@@ -122,6 +128,7 @@ static void rebuild(int keep_gi, bool reset_scroll) {
             if (buf[i] == keep_gi) { ns = i; break; }
     sel = ns;
     if (reset_scroll) scroll = (Scroll){ 0, 0, -1 };
+    remember_sel();
 }
 
 static const char *row_title(int row) {
@@ -135,13 +142,13 @@ static const char *row_title(int row) {
     }
 }
 
-void browse_open(const char *sys, RowKind row, const char *srch) {
+void browse_open(const char *sys, int row, const char *srch) {
     has_sys = sys && sys[0];
     snprintf(cur_sys, sizeof cur_sys, "%s", has_sys ? sys : "");
-    cur_row = (int)row;
+    cur_row = row;
     snprintf(search, sizeof search, "%s", srch ? srch : "");
     user_sorted = false;
-    const char *rt = (has_sys || row == ROW_SYSTEM) ? NULL : row_title((int)row);
+    const char *rt = (has_sys || row == ROW_SYSTEM) ? NULL : row_title(row);
     snprintf(title, sizeof title, "%s", rt ? rt : has_sys ? app_sys_name(cur_sys) : "All games");
     opened = true;
     if (app.scr != SCR_BROWSE) back_to = app.scr;
@@ -151,7 +158,14 @@ void browse_open(const char *sys, RowKind row, const char *srch) {
 }
 
 void browse_on_reload(void) {
-    if (opened) rebuild(-1, true); /* indices are stale */
+    if (!opened) return;
+    char id[128];
+    snprintf(id, sizeof id, "%s", sel_id); /* indices are stale; the id is not */
+    rebuild(-1, true);
+    for (int i = 0; id[0] && i < count; i++)
+        if (strcmp(app.cat.games[view[i]].id, id) == 0) { sel = i; break; }
+    show_sel();
+    remember_sel();
 }
 
 void browse_enter(void) {
@@ -423,7 +437,8 @@ static void handle_tap(int x, int y) {
         else if (ui_hit(H_SORT_X, 0, H_SORT_W, HEADER_H, x, y)) {
             if (x >= H_SORT_X + H_SORT_W - H_SORT_FLIP) flip_sort();
             else cycle_sort();
-        } else if (search[0] && x >= H_BACK_X + H_BACK_W && x < H_SORT_X) {
+        } else if (search[0] && ui_hit(H_BACK_X + H_BACK_W + 6 + (H_SORT_X - (H_BACK_X + H_BACK_W + 6) - 4) - 22,
+                                       0, 26, HEADER_H, x, y)) { /* the drawn "x" pill */
             search[0] = 0;
             rebuild(-1, true);
         }
@@ -445,10 +460,13 @@ static void handle_tap(int x, int y) {
 static void want_thumbs(void) {
     if (count == 0) return;
     int a, b, n = 0;
-    const Game *g = &app.cat.games[view[sel]];
-    thumbs_want(g->id, g->art);
-    n++;
     visible_range(&a, &b);
+    const Game *g;
+    if (sel >= a && sel < b) { /* focused first, but only when it is on screen */
+        g = &app.cat.games[view[sel]];
+        thumbs_want(g->id, g->art);
+        n++;
+    }
     for (int i = a; i < b && n < WANT_MAX; i++) {
         if (i == sel) continue;
         g = &app.cat.games[view[i]];
@@ -496,5 +514,6 @@ void browse_input(u32 down, u32 held, u32 up, u32 rep) {
         else if (down & KEY_L) flip_sort();
     }
     scroll_update(&scroll, max_scroll());
+    remember_sel();
     if (app.scr == SCR_BROWSE) want_thumbs();
 }
