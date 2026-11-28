@@ -86,6 +86,20 @@ def run_validator(*args):
                           capture_output=True, text=True)
 
 
+class TitleCleanup(unittest.TestCase):
+    def test_strips_gba_prefix(self):
+        f = bc.strip_platform_prefix
+        self.assertEqual(f("(Game Boy Advance) Quokka Wokka", "gba"), "Quokka Wokka")
+        self.assertEqual(f("(GBA) Foo", "gba"), "Foo")
+
+    def test_keeps_other_titles(self):
+        f = bc.strip_platform_prefix
+        self.assertEqual(f("(Game Boy Advance) Quokka Wokka", "gb"), "(Game Boy Advance) Quokka Wokka")
+        self.assertEqual(f("(GB PCM Demo) Badliz", "gba"), "(GB PCM Demo) Badliz")
+        self.assertEqual(f("Plain", "gba"), "Plain")
+        self.assertEqual(f("(GBA) ", "gba"), "(GBA) ")
+
+
 class Validate(unittest.TestCase):
     def test_validate_rejects_evil(self):
         r = run_validator(os.path.join(ROOT, "tests", "data", "evil.json"))

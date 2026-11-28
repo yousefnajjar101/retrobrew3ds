@@ -78,6 +78,17 @@ def pick_image(shots):
     return None
 
 
+GBA_PREFIX_RE = re.compile(r"^\((?:Game Boy Advance|GBA)\)\s+", re.I)
+
+
+def strip_platform_prefix(title, sysid):
+    """gbadev titles carry a redundant "(Game Boy Advance) " prefix; drop it for GBA."""
+    if sysid != "gba":
+        return title
+    stripped = GBA_PREFIX_RE.sub("", title, count=1)
+    return stripped or title
+
+
 def from_repo(url, raw, default_platform, types, workdir):
     dest = os.path.join(workdir, url.rstrip("/").split("/")[-1])
     sparse_clone(url, dest)
@@ -105,7 +116,7 @@ def from_repo(url, raw, default_platform, types, workdir):
         shot = pick_image(g.get("screenshots"))
         entry = {
             "id": f"{sysid}-{slug}",
-            "t": clean(g.get("title") or slug, 60),
+            "t": clean(strip_platform_prefix(str(g.get("title") or slug), sysid), 60),
             "d": clean(dev_name(g.get("developer")), 48) or "Unknown",
             "s": sysid,
             "k": g.get("typetag", "game"),
