@@ -11,6 +11,10 @@ static void test_appver(void) {
     CHECK(appver_cmp("1.2", "1.2.0") == 0);
     CHECK(appver_cmp("1.9.9", "1.10") < 0);
     CHECK(appver_cmp("", "0.0.1") < 0);
+    CHECK(appver_cmp(NULL, "0.0.1") < 0);
+    CHECK(appver_cmp("v2.0", "2.0.0") == 0);
+    CHECK(appver_cmp("V1.5", "1.10") < 0);
+    CHECK(appver_cmp("2.0.0-beta", "2.0.0") == 0);
 }
 
 static Game mk(const char *id, const char *title, const char *dev, const char *sys,
@@ -120,7 +124,38 @@ static void test_home_rows(void) {
     store_free(&s);
 }
 
+static void test_empty_rows_and_caps(void) {
+    char dir[128];
+    snprintf(dir, sizeof dir, "build/tmp-feed2-%d", (int)getpid());
+    mkdir("build", 0755); mkdir(dir, 0755);
+    const char *names[] = {"installed.json", "favorites.json", "settings.json", "custom_sources.json"};
+    for (int i = 0; i < 4; i++) { char p[200]; snprintf(p, sizeof p, "%s/%s", dir, names[i]); remove(p); }
+    Store s; store_init(&s, dir);
+
+    /* no dates, no added: New and Recently added omitted */
+    Game one[1] = { mk("a", "A", "d", "gb", "", "", false, 0) };
+    Catalog c1; memset(&c1, 0, sizeof c1); c1.games = one; c1.count = 1;
+    FeedRow rows[24];
+    int n = feed_build_home(&c1, &s, rows, 24);
+    CHECK(n == 1 && rows[0].kind == ROW_SYSTEM);
+    feed_free_rows(rows, n);
+
+    /* 25 featured games: Featured capped at 20; max_rows honoured */
+    Game many[25];
+    for (int i = 0; i < 25; i++) many[i] = mk("g", "G", "d", "gb", "2026-01-01", "2026-01-01", true, 0);
+    Catalog c; memset(&c, 0, sizeof c); c.games = many; c.count = 25;
+    n = feed_build_home(&c, &s, rows, 24);
+    CHECK(rows[0].kind == ROW_FEATURED && rows[0].n == 20);
+    CHECK(rows[n - 1].kind == ROW_SYSTEM && rows[n - 1].n == 25);
+    feed_free_rows(rows, n);
+    n = feed_build_home(&c, &s, rows, 2);
+    CHECK(n == 2);
+    feed_free_rows(rows, n);
+    store_free(&s);
+}
+
 int main(void) {
+    RUN(test_empty_rows_and_caps);
     RUN(test_appver);
     RUN(test_sort_handles_empty_and_utf8);
     RUN(test_filter);

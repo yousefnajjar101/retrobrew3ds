@@ -13,6 +13,6 @@ int  feed_filter(const Catalog *c, int *out, const char *sys, const char *search
 typedef enum { ROW_FEATURED, ROW_NEW, ROW_ADDED, ROW_FAVORITES, ROW_INSTALLED, ROW_SYSTEM } RowKind;
 typedef struct { RowKind kind; const char *sys; char title[40]; int *items; int n; int updates; } FeedRow;
 /* Fills rows (each items array malloc'd, max 20 per row except system rows which hold all);
-   empty favorites/installed rows are omitted. Returns row count. */
+   rows with no items (New, Recently added, Favorites, Installed, Featured) are omitted. Returns row count. */
 int  feed_build_home(const Catalog *c, const Store *s, FeedRow *rows, int max_rows);
 void feed_free_rows(FeedRow *rows, int n);

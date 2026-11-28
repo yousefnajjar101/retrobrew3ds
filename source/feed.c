@@ -119,13 +119,13 @@ int feed_build_home(const Catalog *c, const Store *s, FeedRow *rows, int max_row
     m = 0;
     for (int i = 0; i < cnt; i++) if (*nz(c->games[i].date)) buf[m++] = i;
     sort_by(c, buf, m, K_DATE, true);
-    add_row(rows, &n, max_rows, ROW_NEW, NULL, "New", buf, m, ROW_CAP, 0);
+    if (m) add_row(rows, &n, max_rows, ROW_NEW, NULL, "New", buf, m, ROW_CAP, 0);
 
     /* Recently added: by the added date, games without one excluded */
     m = 0;
     for (int i = 0; i < cnt; i++) if (*nz(c->games[i].added)) buf[m++] = i;
     sort_by(c, buf, m, K_ADDED, true);
-    add_row(rows, &n, max_rows, ROW_ADDED, NULL, "Recently added", buf, m, ROW_CAP, 0);
+    if (m) add_row(rows, &n, max_rows, ROW_ADDED, NULL, "Recently added", buf, m, ROW_CAP, 0);
 
     /* Favorites */
     m = 0;

@@ -12,6 +12,8 @@ static const char *next_part(const char *p, long *out) {
 int appver_cmp(const char *a, const char *b) {
     if (!a) a = "";
     if (!b) b = "";
+    if (*a == 'v' || *a == 'V') a++;
+    if (*b == 'v' || *b == 'V') b++;
     for (int i = 0; i < 3; i++) {
         long x, y;
         a = next_part(a, &x);
