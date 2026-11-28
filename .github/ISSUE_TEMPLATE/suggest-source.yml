@@ -1,0 +1,36 @@
+name: Suggest a source
+description: Suggest a game catalog for RetroBrew's approved list
+title: "Source: "
+labels: ["source"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Catalog URL
+      description: Link to the catalog JSON (see docs/SOURCE_FORMAT.md).
+      placeholder: https://example.com/catalog.json
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name and maintainer
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: What does it offer?
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: "All games are free to share and I've linked their licences"
+          required: true
+        - label: "Every download link is controlled by the game's author"
+          required: true
+        - label: "No commercial games, ROM hacks of commercial games, or links to ROM sites"
+          required: true

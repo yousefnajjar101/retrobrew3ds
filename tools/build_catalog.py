@@ -141,8 +141,52 @@ def from_extra():
         }
         if g.get("image"):
             entry["i"] = g["image"]
+        entry["ft"] = 1  # hand-curated entries are featured (also when "featured": true)
         out.append(entry)
     return out
+
+
+def valid_date(s, today):
+    """True if s is a YYYY-MM-DD date no later than today (ISO strings compare lexically)."""
+    try:
+        datetime.date.fromisoformat(str(s))
+    except ValueError:
+        return False
+    return len(str(s)) == 10 and str(s) <= today
+
+
+def apply_first_seen(games, first_seen, today):
+    """Set g["a"] (date first seen in the catalog) on every game; returns the updated map.
+    Unknown ids get their y date when valid and <= today, otherwise today."""
+    seen = dict(first_seen or {})
+    for g in games:
+        if g["id"] not in seen:
+            y = g.get("y", "")
+            seen[g["id"]] = y if valid_date(y, today) else today
+        g["a"] = seen[g["id"]]
+    return seen
+
+
+def build_output(games, first_seen, app, today):
+    """Pure: games list (+ first_seen map + app info) -> (catalog dict, updated first_seen)."""
+    games = sorted(games, key=lambda g: (g["s"], g["t"].lower()))
+    seen = apply_first_seen(games, first_seen, today)
+    counts = {}
+    for g in games:
+        counts[g["s"]] = counts.get(g["s"], 0) + 1
+    out = {"v": 1, "updated": today, "counts": counts}
+    if app:
+        out["app"] = app
+    out["games"] = games
+    return out, seen
+
+
+def load_json(name, default):
+    p = os.path.join(HERE, name)
+    if os.path.isfile(p):
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    return default
 
 
 def main():
@@ -161,18 +205,17 @@ def main():
     extra = from_extra()
     print(f"extra_sources.json: {len(extra)} entries", file=sys.stderr)
     games += extra
-    games.sort(key=lambda g: (g["s"], g["t"].lower()))
-
-    counts = {}
-    for g in games:
-        counts[g["s"]] = counts.get(g["s"], 0) + 1
+    today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    out, seen = build_output(games, load_json("first_seen.json", {}),
+                             load_json("app_version.json", None), today)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
-        json.dump({"v": 1,
-                   "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
-                   "counts": counts, "games": games},
-                  f, ensure_ascii=True, separators=(",", ":"))
-    print(f"wrote {a.out}: {len(games)} games {counts}", file=sys.stderr)
+        json.dump(out, f, ensure_ascii=True, separators=(",", ":"))
+    with open(os.path.join(HERE, "first_seen.json"), "w", encoding="utf-8", newline="
+") as f:
+        json.dump(seen, f, indent=0, sort_keys=True)
+        f.write("\n")
+    print(f"wrote {a.out}: {len(games)} games {out['counts']}", file=sys.stderr)
 
 
 if __name__ == "__main__":

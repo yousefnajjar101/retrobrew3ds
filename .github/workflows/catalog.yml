@@ -22,5 +22,5 @@ jobs:
         run: |
           git config user.name "catalog-bot"
           git config user.email "catalog-bot@users.noreply.github.com"
-          git add catalog/catalog.json
+          git add catalog/catalog.json tools/first_seen.json
           git diff --cached --quiet || git commit -m "Update game catalog" && git push
