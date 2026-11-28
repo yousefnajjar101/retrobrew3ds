@@ -33,7 +33,17 @@ The audience is people with a modded 3DS who want free, legal homebrew games wit
    - Auto-check for app updates (on/off).
    - Clear art cache.
    - A credits/licence page.
-8. **Self-update**:
+8. **Sources** (added after the first draft, at the user's request: "do both"):
+   - **Approved sources:** a list the user reviews and keeps in the repo (`sources/sources.json`).
+     - The app downloads that list at startup and shows it on a **Sources** screen, where each one can be turned on or off. The official RetroBrew catalog is always first and always on.
+     - New sources are suggested through a GitHub issue template ("Suggest a source") with a checklist: free to share, author-controlled links, no commercial games, ROM hacks or ROM-site links. A source only appears in the app once the user merges it into the list.
+     - If a source is removed from the list, it disappears from everyone's app on their next launch. No new release is needed.
+   - **Custom sources**, as in Universal-Updater:
+     - Users can add any catalog by typing its address or by scanning a QR code with the 3DS camera.
+     - Before a custom source is added, a warning shows: "RetroBrew doesn't check this source. Only add sources you trust, and only download games you're allowed to." The user must confirm.
+     - Custom sources are stored on the SD card, and only that user can remove them.
+   - Every game shows which source it came from. Games from custom sources carry an **Unverified source** badge.
+9. **Self-update**:
    - The catalog announces the latest app version.
    - When it is newer, the app offers to update itself:
      - **.cia build:** downloads the CIA and installs it with the AM service (`am:net` is already in `cia.rsf`), then asks you to restart.
@@ -41,14 +51,19 @@ The audience is people with a modded 3DS who want free, legal homebrew games wit
 
 ## Non-goals
 
-- **No user-added store sources.** Universal-Updater's UniStore lets anyone add a catalog by URL or QR code. That would let RetroBrew download commercial ROMs, which the project forbids. The existing hidden catalog-URL override file stays as a developer tool, but there is no menu option for it.
+- **No commercial games in the official catalog or in the approved-sources list.** Claude keeps building only the official catalog, by the original rules. Claude doesn't find, write or test third-party catalogs, and won't add any commercial game or ROM-site link anywhere in the repo.
+- Moderating custom sources. By design they are the user's own choice and responsibility, as in Universal-Updater.
 - **No home-menu forwarder icons yet.** That is the next project, after v2.0.
 - No download counts or a "Popular" row. We have no server to count downloads, and we won't add tracking.
 - No translations in v2.0. All UI strings go in one place, so translations can be added later.
 
 ## Anti-goals (a failure even if it works)
 
-- Any path by which commercial ROMs or ROM-site links can enter the app.
+- Any path by which commercial ROMs or ROM-site links enter the **official catalog** or the **approved-sources list**.
+- A custom source being able to harm the 3DS or the SD card. A bad or malicious catalog must not be able to:
+  - write outside the roms folder (block path traversal in file names, such as `../` or `/`),
+  - crash the app with huge or deformed JSON,
+  - hijack self-update or the Featured row.
 - A UI that stutters or freezes during downloads or art loading. The current app blocks the whole UI while downloading; v2.0 must not.
 - Breaking existing users' downloads:
   - Games already in `sd:/roms/<sys>/` must still show as installed.
@@ -86,12 +101,35 @@ A new top-level object:
 
 `app.version` is bumped by hand in `build_catalog.py` (or a small `tools/app_version.json`) when a release is published.
 
+## Sources format
+
+- **`sources/sources.json`** in the repo:
+
+  ```json
+  {"v":1,"sources":[{"id":"official","name":"RetroBrew","url":".../catalog/catalog.json","by":"...","about":"..."}, ...]}
+  ```
+
+- Every source's catalog uses the existing RetroBrew catalog format (`v`, `games` with the short keys), so one parser serves all.
+  - A short doc, `docs/SOURCE_FORMAT.md`, explains how to make one.
+  - A validator script (`tools/validate_source.py`) checks a catalog before the user approves it: format, licence present, file extensions, live URLs, and ROM headers where possible.
+- Each enabled source's catalog is cached at `sdmc:/3ds/RetroBrew/sources/<source id>.json`.
+  - Game ids are namespaced internally as `<source id>/<game id>`, so two sources can't collide.
+- **Limits for every source except the official one:**
+  - catalog up to 8 MB and 5,000 games;
+  - string fields capped in length;
+  - `sys` must be a console the app knows;
+  - file names are sanitized (letters, digits, `-_.` only, with a known extension for that console);
+  - URLs must be http(s);
+  - `app` (self-update) and `ft` (featured) are ignored.
+- **QR scanning** uses the camera (`cam:u` is already in `cia.rsf`) and **quirc**, a small ISC-licensed QR decoder used by other 3DS homebrew. It's the one new library.
+
 ## On-device data (all under `sdmc:/3ds/RetroBrew/`)
 
 - **`installed.json`** maps id to `{url, path, date}`, written after each successful download and removed on delete. It stores the full path, so changing the downloads folder later doesn't lose track of earlier games.
   - **Migration:** on first run of v2.0, any catalog game whose file already exists in the roms folder is recorded with its current catalog URL. It therefore shows as installed, not as "update available".
 - **`favorites.json`** is an array of ids.
-- **`settings.json`** holds the settings above.
+- **`settings.json`** holds the settings above, including which approved sources are turned on.
+- **`custom_sources.json`** is the list of custom sources the user added.
 - **`thumbs/`** holds the new thumbnail cache. The existing `art/` cache stays as is.
 
 ## Screens
@@ -127,6 +165,11 @@ TOP SCREEN                              BOTTOM SCREEN
 - The queue, with per-item progress, Cancel, and Retry on failure.
 - Also lists recently finished items.
 
+**Sources:**
+- The approved list, with on/off switches and game counts.
+- Custom sources, with **Add by address**, **Scan QR** and Remove.
+- The warning dialog before any custom source is added.
+
 **Settings:**
 - As listed in the goals, plus "Check for app update now" and the app version.
 
@@ -134,13 +177,13 @@ TOP SCREEN                              BOTTOM SCREEN
 
 - **A. Two smaller releases (v1.3 browsing, v1.4 queue/settings/self-update).** Faster to the user's 3DS and lower risk per release. *Not chosen.*
 - **B. One redesign, v2.0. (Chosen by the user.)** Rebuild the screens around the new front page and ship everything at once. It looks polished on day one, but more can break at once.
-- **C. UniStore-compatible multi-source store.** Rejected because user-added sources break the no-commercial-ROMs rule.
+- **Sources:** the first draft left them out. The user then chose to have both an approved list they moderate and open custom sources with a warning, as in Universal-Updater. The alternative of approved-only was offered and not chosen.
 
 Within B, the builder should still land the work in internal milestones (art atlas → background queue → screens → settings/self-update). Each milestone is tested in Azahar, but only v2.0 is released.
 
 ## Decided
 
-- Everything in Goals and Non-goals above, including skipping user-added sources and doing home-menu icons later.
+- Everything in Goals and Non-goals above, including both kinds of source and doing home-menu icons later.
 - The single v2.0 release.
 
 ## Builder's calls (proposed by Claude; the user can override)
@@ -176,5 +219,7 @@ Within B, the builder should still land the work in internal milestones (art atl
 - Favorite a game, then restart the app.
 - Fake an update by editing `installed.json` to an old URL, and check that it is detected.
 - Self-update path checked against a test catalog on a local override URL. The real install of the CIA is only checked on hardware by the user.
+- A broken test catalog (path traversal names, a huge field, unknown console, bad JSON) loaded as a custom source from a local file or override URL. The app must reject the bad entries and keep running.
+- QR scanning of a source address in Azahar, if its camera emulation allows. Otherwise the user tests it on hardware.
 - `ctrtool` exheader check of the release CIA (MemoryType etc.), as after the v1.0.1 crash.
 - `build_catalog.py` re-run, and the catalog validated, so that old app versions still load it.
