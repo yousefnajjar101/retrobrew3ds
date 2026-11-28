@@ -6,8 +6,19 @@ A homebrew "app store" for the 3DS / New 3DS. You can browse **free, legal homeb
 - **Ready for more consoles:** PC Engine, Neo Geo Pocket and Atari Lynx. A console appears in the menu once games are added for it (see "Adding NES / SNES games").
 - The game list updates itself every week through GitHub Actions
 - Works offline because a copy of the list is built into the app
-- Shows a screenshot for almost every game (loaded from the game's own database or the author's repo and cached in `sd:/3ds/RetroBrew/art/`)
-- Games are saved to `sd:/roms/<console>/`, e.g. `sd:/roms/gba/`
+- Games are saved to `sd:/roms/<console>/` by default (you can change the folder in Settings), e.g. `sd:/roms/gba/`
+
+### What's new in 2.0
+
+- **Home page** with rows for Featured, New, Recently added, your favorites, what you have installed, and one row per console
+- **Browse** every game in a grid or a list, sorted by name, developer or date, with search
+- **Favorites**: star the games you like and find them again on Home
+- **Background download queue** with a Downloads screen, so you can keep browsing while games download, plus **Update all**
+- **Game updates are detected**: if a newer version of an installed game is listed, it is marked and you can update it
+- **Screenshots** for almost every game (loaded from the game's own database or the author's repo and cached in `sd:/3ds/RetroBrew/art/`)
+- **Settings**: default view, default sort, downloads folder, art on/off, clear art cache, automatic app update checks
+- **Self-update**: RetroBrew can update itself, for both the `.cia` and the `.3dsx` version
+- **Sources**: the official catalog plus an approved list of extra sources, and your own custom sources (see "Sources" below)
 
 ## Install on your 3DS (easiest)
 
@@ -23,24 +34,67 @@ To play what you download, install **mGBA** (GB/GBC/GBA) and **RetroArch** (NES/
 
 ## Screenshots
 
-<img src="docs/screenshot-menu.jpg" alt="Console menu" width="300"> <img src="docs/screenshot-list.jpg" alt="Game list and details" width="300">
+<img src="docs/screenshot-home.jpg" alt="Home page" width="300"> <img src="docs/screenshot-browse.jpg" alt="Browse and game details" width="300">
 
 ## Controls
 
-The top screen shows information; the bottom screen is a touchscreen with everything you can tap.
+The top screen shows information; the bottom screen is a touchscreen with everything you can tap. Every button on screen also has a matching key. START exits.
+
+**Home**
 
 | Touch | Buttons | What it does |
 |---|---|---|
-| Tap a console tile | D-Pad + A | Open that console's games |
-| Drag the list | D-Pad (L/R = page) | Scroll |
-| Tap a game | D-Pad | Show its details on the top screen |
-| **Download** | A | Download the selected game |
+| Drag the rows | D-Pad | Scroll and move between games |
+| Tap a game | A | Open the game's details |
+| Search / Browse / Queue / Settings | | Open that screen |
+| **See all** | R | Browse the selected row |
+| **Update all** | L | Update every installed game that has a newer version |
+| | B | Clear the selection |
+| | X | Refresh the game list |
+
+**Browse**
+
+| Touch | Buttons | What it does |
+|---|---|---|
+| Tap a game / drag to scroll | A / D-Pad | Open details / move (L/R = page in list view) |
+| View button | Y | Switch between grid and list |
+| Sort button | R | Cycle sort: name, developer, date (tap the arrow or press L to flip direction) |
+| **Search** | X | Search by game or developer |
+| **< Back** | B | Back to Home |
+
+**Details**
+
+| Touch | Buttons | What it does |
+|---|---|---|
+| **Download** / **Update** | A | Download or update the game (press again while queued to cancel) |
 | **Delete** | X | Delete the downloaded game (asks first) |
-| **Search** | Y | Search by game or developer |
-| **Update** (menu) | X (menu) | Refresh the game list |
-| **< Back** | B | Back to the console menu |
-| **Cancel** | B | Cancel a download |
-| | START | Exit |
+| **Favorite** | Y | Add or remove it from your favorites |
+| **< Back** | B | Back to where you came from |
+
+**Downloads**
+
+| Touch | Buttons | What it does |
+|---|---|---|
+| Tap a row, then **Cancel** or **Retry** | D-Pad Up/Down, A | Cancel a running download or retry a failed one |
+| **Update all** | X | Update every game that has a newer version |
+| **Clear finished** | Y | Remove finished entries from the list |
+| **< Back** | B | Back |
+
+**Sources**
+
+| Touch | Buttons | What it does |
+|---|---|---|
+| Tap the switch | D-Pad Up/Down, A | Turn an approved source on or off, or remove a custom one |
+| **Add by address** | Y | Add a custom source by typing its web address |
+| **Scan QR** | X | Add a custom source by scanning a QR code |
+| **< Back** | B | Back |
+
+**Settings**
+
+| Touch | Buttons | What it does |
+|---|---|---|
+| Tap a row | D-Pad Up/Down, A | Change a setting (Left/Right also toggles switches and cycles choices) |
+| **< Back** | B | Back |
 
 ## Build it (no PC toolchain needed)
 
@@ -52,6 +106,18 @@ The top screen shows information; the bottom screen is a touchscreen with everyt
 4. When the build runs, the app is pointed at *your* repo's `catalog/catalog.json`, so the weekly catalog job keeps every copy up to date.
 
 To build on your own PC instead: install [devkitPro](https://devkitpro.org/wiki/Getting_Started), run `dkp-pacman -S 3ds-dev 3ds-curl 3ds-mbedtls 3ds-zlib`, then run `make`.
+
+## Sources
+
+The **official catalog** (the games listed above) is checked by hand. On top of it, RetroBrew has an **approved sources** list (`sources/sources.json`) that only contains sources the maintainer has reviewed. You can turn each one on or off under Settings > Sources.
+
+- **Suggest a source:** open an issue with the [Suggest a source](https://github.com/yousefnajjar101/retrobrew3ds/issues/new?template=suggest-source.yml) form. It only joins the approved list after it has been reviewed.
+- **Custom sources** (added by web address or by scanning a QR code) are your own choice and your own responsibility. They are shown as **Unverified source**, and RetroBrew does not check what is in them. Only add sources you trust.
+- Want to make your own source? The file format is described in [docs/SOURCE_FORMAT.md](docs/SOURCE_FORMAT.md).
+
+## Testing status
+
+Everything has been verified in the Azahar emulator. Still to be checked on real hardware: the CIA self-update, the .3dsx self-update, QR decoding with the real camera, and general performance on an Old 3DS.
 
 ## Playing the games
 
