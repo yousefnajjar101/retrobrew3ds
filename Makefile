@@ -23,9 +23,9 @@ CATALOG_URL     ?=
 
 TARGET      := retrobrew3ds
 BUILD       := build
-SOURCES     := source
+SOURCES     := source source/quirc
 DATA        :=
-INCLUDES    := source
+INCLUDES    := source source/quirc
 ROMFS       := romfs
 
 #---------------------------------------------------------------------------------

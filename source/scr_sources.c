@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "app.h"
+#include "qr.h"
 #include "screens.h"
 
 #define ROW_H    42
@@ -222,7 +223,13 @@ static void add_by_address(void) {
     if (app_add_custom_source(buf)) { recount(); select_ord(n_sel() - 1); }
 }
 
-static void scan_qr(void) { app_status(COL_DIM, "Coming soon"); }
+static void scan_qr(void) {
+    if (!app.net) { app_status(COL_ERR, "No network connection"); return; }
+    if (app.store.n_cus >= STORE_MAX_CUSTOM) { app_status(COL_ERR, "You can add up to 16 sources"); return; }
+    char buf[400];
+    if (!qr_scan(buf, sizeof buf)) return;
+    if (app_add_custom_source(buf)) { recount(); select_ord(n_sel() - 1); }
+}
 
 static void go_back(void) {
     if (changed) { app_reload(false); changed = false; }

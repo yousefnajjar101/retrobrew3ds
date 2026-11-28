@@ -1,0 +1,4 @@
+quirc https://github.com/dlbeer/quirc
+tag v1.2
+commit 542848dd6b9b0eaa9587bbf25b9bc67bd8a71fca
+Files: lib/quirc.c decode.c identify.c version_db.c quirc.h quirc_internal.h, LICENSE (ISC). Unmodified.
