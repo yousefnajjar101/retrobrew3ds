@@ -29,8 +29,24 @@ jobs:
           ls -la *.3dsx
 
       - name: Build .cia (home-menu icon)
-        continue-on-error: true
+        # no continue-on-error: a build without the .cia must fail, never ship silently
+        shell: bash
         run: |
+          set -euo pipefail
+          # CIA title version = APP_VERSION from source/app.h (what the app reports)
+          ver=$(sed -n 's/^#define APP_VERSION "\([^"]*\)".*/\1/p' source/app.h)
+          json_ver=$(grep -o '"version": *"[^"]*"' tools/app_version.json | cut -d'"' -f4)
+          if [ "$ver" != "$json_ver" ]; then
+            echo "::warning::APP_VERSION ($ver) differs from tools/app_version.json ($json_ver)"
+          fi
+          if ! [[ "$ver" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::APP_VERSION '$ver' is not major.minor.micro"; exit 1
+          fi
+          major=$((10#${BASH_REMATCH[1]})); minor=$((10#${BASH_REMATCH[2]})); micro=$((10#${BASH_REMATCH[3]}))
+          if [ "$major" -gt 63 ] || [ "$minor" -gt 63 ] || [ "$micro" -gt 15 ]; then
+            echo "::error::CIA version $ver out of range (major<=63, minor<=63, micro<=15)"; exit 1
+          fi
+          echo "CIA version $major.$minor.$micro"
           apt-get update -qq && apt-get install -y -qq curl unzip >/dev/null
           curl -sL -o makerom.zip https://github.com/3DSGuy/Project_CTR/releases/download/makerom-v0.18.4/makerom-v0.18.4-ubuntu_x86_64.zip
           unzip -o -q makerom.zip && chmod +x makerom
@@ -39,7 +55,8 @@ jobs:
           ./bannertool makebanner -i assets/banner.png -a assets/banner.wav -o banner.bnr
           ./bannertool makesmdh -s "RetroBrew 3DS" -l "Free retro homebrew game store" -p "Yousef Najjar" -i assets/icon.png -o icon.icn
           ./makerom -f cia -o retrobrew3ds.cia -elf retrobrew3ds.elf -rsf assets/cia.rsf \
-            -icon icon.icn -banner banner.bnr -exefslogo -target t
+            -icon icon.icn -banner banner.bnr -exefslogo -target t \
+            -major "$major" -minor "$minor" -micro "$micro"
           ls -la retrobrew3ds.cia
 
       - uses: actions/upload-artifact@v4
@@ -48,4 +65,4 @@ jobs:
           path: |
             retrobrew3ds.3dsx
             retrobrew3ds.cia
-          if-no-files-found: warn
+          if-no-files-found: error
