@@ -13,6 +13,37 @@
 
 static u32 *soc_buf = NULL;
 
+/* CA bundle, read from romfs once at net_init so no download touches romfs afterwards
+   (the self-update unmounts romfs while it swaps the .3dsx). NUL-terminated; ca_len excludes it. */
+static char *ca_buf = NULL;
+static size_t ca_len = 0;
+
+static void load_ca(void) {
+    FILE *f = fopen("romfs:/cacert.pem", "rb");
+    if (!f) return;
+    long len = -1;
+    if (fseek(f, 0, SEEK_END) == 0) len = ftell(f);
+    if (len > 0 && len < 4 * 1024 * 1024 && fseek(f, 0, SEEK_SET) == 0 && (ca_buf = malloc((size_t)len + 1))) {
+        if (fread(ca_buf, 1, (size_t)len, f) == (size_t)len) {
+            ca_buf[len] = 0;
+            ca_len = (size_t)len;
+        } else {
+            free(ca_buf);
+            ca_buf = NULL;
+        }
+    }
+    fclose(f);
+}
+
+static void set_ca(CURL *h) {
+    if (ca_buf) {
+        struct curl_blob blob = { ca_buf, ca_len, CURL_BLOB_NOCOPY }; /* ca_buf lives until net_exit */
+        curl_easy_setopt(h, CURLOPT_CAINFO_BLOB, &blob);
+    } else {
+        curl_easy_setopt(h, CURLOPT_CAINFO, "romfs:/cacert.pem"); /* fallback; normally unused */
+    }
+}
+
 bool net_init(void) {
     soc_buf = (u32 *)memalign(SOC_ALIGN, SOC_BUFFERSIZE);
     if (!soc_buf) return false;
@@ -22,11 +53,15 @@ bool net_init(void) {
         return false;
     }
     curl_global_init(CURL_GLOBAL_DEFAULT);
+    load_ca();
     return true;
 }
 
 void net_exit(void) {
     curl_global_cleanup();
+    free(ca_buf);
+    ca_buf = NULL;
+    ca_len = 0;
     if (soc_buf) {
         socExit();
         free(soc_buf);
@@ -85,7 +120,7 @@ NetResult net_download(const char *url, const char *path,
     curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(h, CURLOPT_FAILONERROR, 1L);
     curl_easy_setopt(h, CURLOPT_USERAGENT, "RetroBrew3DS/1.0");
-    curl_easy_setopt(h, CURLOPT_CAINFO, "romfs:/cacert.pem");
+    set_ca(h);
     curl_easy_setopt(h, CURLOPT_CONNECTTIMEOUT, 20L);
     curl_easy_setopt(h, CURLOPT_LOW_SPEED_LIMIT, 64L);
     curl_easy_setopt(h, CURLOPT_LOW_SPEED_TIME, 30L);
@@ -168,7 +203,7 @@ NetResult net_fetch_mem(void *session, const char *url, size_t max_bytes,
     curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(h, CURLOPT_FAILONERROR, 1L);
     curl_easy_setopt(h, CURLOPT_USERAGENT, "RetroBrew3DS/1.2");
-    curl_easy_setopt(h, CURLOPT_CAINFO, "romfs:/cacert.pem");
+    set_ca(h);
     curl_easy_setopt(h, CURLOPT_CONNECTTIMEOUT, 15L);
     curl_easy_setopt(h, CURLOPT_LOW_SPEED_LIMIT, 64L);
     curl_easy_setopt(h, CURLOPT_LOW_SPEED_TIME, 20L);

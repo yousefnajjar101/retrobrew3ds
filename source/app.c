@@ -623,6 +623,8 @@ static NetResult fetch_source(const Source *s, int i, int n, char *err, size_t e
     return NET_OK;
 }
 
+static bool official_fresh; /* the last refresh downloaded the official catalog */
+
 /* returns false if the user cancelled */
 static bool refresh_catalogs(void) {
     static Source approved[MAX_SOURCES], active[MAX_SOURCES]; /* app.sources stays in use while drawing */
@@ -632,6 +634,7 @@ static bool refresh_catalogs(void) {
     app_mkdirs(SOURCES_DIR);
     bool cancelled = false;
     int ok = 0, failed = 0;
+    official_fresh = false;
 
     /* 1. the approved sources list (on failure the cached copy, else built in, is used) */
     if (src_url[0]) {
@@ -659,8 +662,10 @@ static bool refresh_catalogs(void) {
             err[0] = 0;
             NetResult r = fetch_source(&active[i], i, n, err, sizeof err);
             if (r == NET_CANCELLED) { cancelled = true; break; }
-            if (r == NET_OK) ok++;
-            else {
+            if (r == NET_OK) {
+                ok++;
+                if (active[i].official) official_fresh = true;
+            } else {
                 failed++;
                 if (!first_err[0]) snprintf(first_err, sizeof first_err, "%s", err[0] ? err : "Unknown error");
             }
@@ -681,8 +686,9 @@ static bool refresh_catalogs(void) {
 
 /* ---- self-update ---- */
 
-/* "Restart RetroBrew to finish": A (or the button) leaves the app through main's cleanup */
-static void restart_modal(void) {
+/* Modal that ends the session: A (or the button) leaves the app through main's cleanup.
+   ok: "Update installed / Restart RetroBrew to finish"; else "Update failed" + msg (wrapped). */
+static void restart_modal(bool ok, const char *msg) {
     while (aptMainLoop()) {
         hidScanInput();
         u32 k = hidKeysDown();
@@ -696,8 +702,13 @@ static void restart_modal(void) {
         draw_screens();
         ui_rect(0, 0, BOT_W, SCR_H, COL_SHADE);
         ui_rrect(16, 56, BOT_W - 32, 128, 12, COL_PANEL);
-        ui_text(BOT_W / 2, 70, 0.6f, COL_OK, 1, "Update installed");
-        ui_text(BOT_W / 2, 100, 0.5f, COL_TEXT, 1, "Restart RetroBrew to finish");
+        if (ok) {
+            ui_text(BOT_W / 2, 70, 0.6f, COL_OK, 1, "Update installed");
+            ui_text(BOT_W / 2, 100, 0.5f, COL_TEXT, 1, "Restart RetroBrew to finish");
+        } else {
+            ui_text(BOT_W / 2, 64, 0.6f, COL_ERR, 1, "Update failed");
+            ui_text_wrap(28, 86, 0.4f, 12, COL_TEXT, msg, BOT_W - 56, 4);
+        }
         ui_button(BOT_W / 2 - 70, 140, 140, 32, GLYPH_A " Exit", 0.5f, COL_BRAND,
                   RGBA(0x0e, 0x10, 0x16, 0xff));
         ui_frame_end();
@@ -710,11 +721,12 @@ static void restart_modal(void) {
 static void offer_update(bool manual) {
     AppInfo info = app.cat.app; /* copy: the catalog isn't touched during the update, but be safe */
     if (!update_available(&info)) {
-        if (manual) app_status(COL_OK, "You're up to date (RetroBrew %s)", APP_VERSION);
+        if (manual && !official_fresh) app_status(COL_ERR, "Couldn't check for updates");
+        else if (manual) app_status(COL_OK, "You're up to date (RetroBrew %s)", APP_VERSION);
         return;
     }
     if (!manual && !app.store.set.auto_update) return;
-    char q[48], title[48], err[160] = "";
+    char q[48], title[48], err[320] = "";
     snprintf(q, sizeof q, "RetroBrew %.15s is available", info.version);
     if (!app_confirm(q, info.notes[0] ? info.notes : "A new version of RetroBrew is ready.", GLYPH_A " Update"))
         return;
@@ -729,7 +741,9 @@ static void offer_update(bool manual) {
     app_draw_frame();
     NetResult r = update_run(&info, app.argv0, on_progress, NULL, err, sizeof err);
     prog.active = false;
-    if (r == NET_OK) restart_modal();
+    if (r == NET_OK) restart_modal(true, NULL);
+    else if (app.quit) /* update.c couldn't remount romfs or put the old build back */
+        restart_modal(false, err[0] ? err : "Restart RetroBrew.");
     else if (r == NET_CANCELLED) app_status(COL_WARN, "Update cancelled");
     else app_status(COL_ERR, "Update failed: %.100s", err[0] ? err : "unknown error");
 }

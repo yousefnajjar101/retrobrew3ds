@@ -20,7 +20,7 @@ bool update_available(const AppInfo *a) {
 }
 
 static bool url_ok(const char *u) {
-    if (!u || !(strncmp(u, "https://", 8) == 0 || strncmp(u, "http://", 7) == 0)) return false;
+    if (!u || strncmp(u, "https://", 8) != 0) return false; /* update binaries: https only */
     for (const char *p = u; *p; p++)
         if ((unsigned char)*p <= 0x20 || (unsigned char)*p == 0x7f) return false;
     return true;
@@ -50,8 +50,8 @@ static NetResult update_3dsx(const AppInfo *a, const char *argv0, NetProgressFn 
     running_3dsx(argv0, target, sizeof target);
     snprintf(old, sizeof old, "%s.old", target);
     remove(UPDATE_3DSX);
-    /* download beside the app data first: net_download needs romfs (CA bundle), and the
-       running .3dsx's romfs stays open until romfsExit */
+    /* download beside the app data first, then swap with renames: the running .3dsx is held
+       open by romfs until romfsExit, and a failed download never touches it */
     NetResult r = net_download(a->tdsx, UPDATE_3DSX, fn, user, err, errlen);
     if (r != NET_OK) { remove(UPDATE_3DSX); return r; }
     unsigned char h[4];
@@ -60,15 +60,26 @@ static NetResult update_3dsx(const AppInfo *a, const char *argv0, NetProgressFn 
         snprintf(err, errlen, "The download isn't a 3DS homebrew file");
         return NET_FAIL;
     }
-    romfsExit(); /* nothing reads romfs from here until romfsInit below */
+    romfsExit(); /* nothing reads romfs from here until romfsInit below (net.c keeps the CA bundle in memory) */
     remove(old);
     bool had_old = rename(target, old) == 0; /* keep the old build until the new one is in place */
     bool ok = rename(UPDATE_3DSX, target) == 0;
+    bool rollback_failed = false;
     if (ok) remove(old);
-    else if (had_old) rename(old, target);
-    romfsInit();
-    remove(UPDATE_3DSX);
-    if (!ok) { snprintf(err, errlen, "Couldn't replace %.200s", target); return NET_FAIL; }
+    else if (had_old && rename(old, target) != 0) rollback_failed = true;
+    bool romfs_ok = R_SUCCEEDED(romfsInit());
+    if (!rollback_failed) remove(UPDATE_3DSX);
+    if (!romfs_ok) app.quit = true; /* romfs is gone: the app can't safely keep running */
+    if (rollback_failed) {
+        snprintf(err, errlen, "Couldn't replace the app. Your old version is saved as %.120s - rename it to %.120s",
+                 old, target);
+        app.quit = true;
+        return NET_FAIL;
+    }
+    if (!ok) {
+        snprintf(err, errlen, "Couldn't replace %.200s%s", target, romfs_ok ? "" : ". Restart RetroBrew.");
+        return NET_FAIL;
+    }
     return NET_OK;
 }
 
