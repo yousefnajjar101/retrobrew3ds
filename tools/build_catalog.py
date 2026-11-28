@@ -211,8 +211,7 @@ def main():
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=True, separators=(",", ":"))
-    with open(os.path.join(HERE, "first_seen.json"), "w", encoding="utf-8", newline="
-") as f:
+    with open(os.path.join(HERE, "first_seen.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(seen, f, indent=0, sort_keys=True)
         f.write("\n")
     print(f"wrote {a.out}: {len(games)} games {out['counts']}", file=sys.stderr)
