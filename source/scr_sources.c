@@ -72,13 +72,14 @@ static void draw_row(int ord, float y, bool selected) {
     bool is_app = ord < app.n_approved;
     const char *name, *by = NULL;
     int c = 0;
-    bool on = true, official = false;
+    bool on = true, official = false, pending = false; /* pending: switched on, loads when you leave */
     if (is_app) {
         const Source *s = &app.approved[ord];
         name = s->name; by = s->by; official = s->official;
         on = store_src_enabled(&app.store, s->id);
         int si = on ? src_index(s->id) : -1;
         c = si >= 0 ? cnt[si] : 0;
+        pending = on && si < 0;
     } else {
         const CustomSrc *cs = &app.store.cus[ord - app.n_approved];
         name = cs->name;
@@ -92,6 +93,7 @@ static void draw_row(int ord, float y, bool selected) {
     char line[128], cs[16];
     app_fmt_count(c, cs, sizeof cs);
     if (!on) snprintf(line, sizeof line, "Off");
+    else if (pending) snprintf(line, sizeof line, "On after you leave");
     else if (by && by[0]) snprintf(line, sizeof line, "%s game%s - by %.40s", cs, c == 1 ? "" : "s", by);
     else snprintf(line, sizeof line, "%s game%s", cs, c == 1 ? "" : "s");
     ui_text_fit(16, y + 23, 0.4f, COL_DIM, 0, line, tw);
@@ -187,12 +189,17 @@ static void act_on(int ord) {
         if (!store_save_settings(&app.store)) app_status(COL_ERR, "Couldn't save settings");
         else app_status(on ? COL_OK : COL_WARN, "%.60s %s", s->name, on ? "will be on" : "will be off");
         changed = true;
+        recount();
         return;
     }
     CustomSrc cs = app.store.cus[ord - app.n_approved];
     if (!app_confirm("Remove this source?", cs.name, GLYPH_A " Remove")) return;
     store_remove_custom(&app.store, cs.id);
-    store_save_custom(&app.store);
+    if (!store_save_custom(&app.store)) { /* keep the cached list; put the entry back in memory */
+        store_add_custom(&app.store, cs.id, cs.name, cs.url);
+        app_status(COL_ERR, "Couldn't save the source list");
+        return;
+    }
     char path[160];
     snprintf(path, sizeof path, "%s/%.31s.json", SOURCES_DIR, cs.id);
     remove(path);
@@ -245,7 +252,6 @@ static void handle_tap(int x, int y) {
 
 void sources_input(u32 down, u32 held, u32 up, u32 rep) {
     (void)up;
-    recount();
     int ev = app_touch(down, held);
     if (ev & TOUCH_DOWN) { scr.vel = 0; scr.goal = -1; }
     if ((ev & TOUCH_DRAG) && touch.y0 >= LIST_Y && touch.y0 < LIST_B) {

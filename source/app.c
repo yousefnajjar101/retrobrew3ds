@@ -47,6 +47,8 @@ static struct {
     double now, total;
     u64 last_draw;
 } prog;
+static double prog_cap;    /* abort a download past this many bytes (0 = no cap) */
+static bool prog_too_big;
 
 /* ------------------------------------------------------------ helpers */
 
@@ -555,6 +557,7 @@ static bool on_progress(double now, double total, void *user) {
         hidTouchRead(&t);
         if (ui_hit(BOT_W / 2 - 60, 152, 120, 28, t.px, t.py)) return false;
     }
+    if (prog_cap > 0 && (now > prog_cap || total > prog_cap)) { prog_too_big = true; return false; }
     prog.now = now;
     prog.total = total;
     u64 tm = osGetTime();
@@ -566,7 +569,9 @@ static bool on_progress(double now, double total, void *user) {
 }
 
 static NetResult run_download(const char *url, const char *path, const char *label,
-                              const char *title, char *err, size_t errlen) {
+                              const char *title, double cap, char *err, size_t errlen) {
+    prog_cap = cap;
+    prog_too_big = false;
     prog.active = true;
     prog.title = title;
     prog.label = label;
@@ -575,6 +580,7 @@ static NetResult run_download(const char *url, const char *path, const char *lab
     app_draw_frame();
     NetResult r = net_download(url, path, on_progress, NULL, err, errlen);
     prog.active = false;
+    prog_cap = 0;
     return r;
 }
 
@@ -586,7 +592,13 @@ static NetResult fetch_source(const Source *s, int i, int n, char *err, size_t e
     snprintf(tmp, sizeof tmp, "%s.tmp", path);
     snprintf(title, sizeof title, "%.63s (%d of %d)", s->name, i + 1, n);
     u64 td = osGetTime();
-    NetResult r = run_download(s->url, tmp, "Updating game list", title, err, errlen);
+    NetResult r = run_download(s->url, tmp, "Updating game list", title,
+                              s->official ? 0 : 8.0 * 1024 * 1024, err, errlen);
+    if (prog_too_big) {
+        remove(tmp);
+        snprintf(err, errlen, "Source is too big (over 8 MB)");
+        return NET_FAIL;
+    }
     TIMING_LOG("download source", td);
     if (r != NET_OK) { remove(tmp); return r; }
     Catalog scratch;
@@ -620,7 +632,7 @@ void app_refresh_catalogs(void) {
     if (src_url[0]) {
         char tmp[96];
         snprintf(tmp, sizeof tmp, "%s.tmp", SOURCES_CACHE);
-        NetResult r = run_download(src_url, tmp, "Updating game list", "Checking sources...",
+        NetResult r = run_download(src_url, tmp, "Updating game list", "Checking sources...", 0,
                                    err, sizeof err);
         if (r == NET_CANCELLED) cancelled = true;
         bool valid = false;
