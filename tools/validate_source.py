@@ -27,7 +27,7 @@ UA = {"User-Agent": "retrobrew-validate/1"}
 
 
 def fetch(src):
-    if re.match(r"https?://", src):
+    if re.match(r"https?://", src, re.I):
         req = urllib.request.Request(src, headers=UA)
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.read(MAX_BYTES + 1)

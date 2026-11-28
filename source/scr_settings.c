@@ -109,19 +109,26 @@ static void draw_row(int i, float y, bool selected) {
 }
 
 static void draw_about_bottom(void) {
-    ui_text(14, LIST_Y + 10, 0.42f, COL_BRAND, 0, "CREDITS");
+    ui_text(14, LIST_Y + 6, 0.42f, COL_BRAND, 0, "CREDITS");
     static const char *const lines[][2] = {
         { "cJSON", "MIT License" },
         { "stb_image", "Public domain" },
         { "quirc", "ISC License" },
         { "certifi CA bundle", "MPL-2.0" },
+        { "curl", "curl License" },
+        { "mbedTLS", "Apache-2.0" },
+        { "libctru, citro2d/3d", "zlib License" },
+        { "zlib", "zlib License" },
     };
-    float y = LIST_Y + 32;
-    for (int i = 0; i < 4; i++) {
-        ui_rrect(6, y, BOT_W - 12, 30, 7, COL_PANEL);
-        ui_text(16, y + 7, 0.47f, COL_TEXT, 0, lines[i][0]);
-        ui_text(BOT_W - 18, y + 8, 0.42f, COL_DIM, 2, lines[i][1]);
-        y += 34;
+    /* two columns: name above, licence below */
+    const float cw = (BOT_W - 16) / 2.0f;
+    float y = LIST_Y + 24;
+    for (int i = 0; i < 8; i++) {
+        float x = 6 + (i % 2) * (cw + 4);
+        ui_rrect(x, y, cw, 32, 7, COL_PANEL);
+        ui_text_fit(x + 8, y + 2, 0.45f, COL_TEXT, 0, lines[i][0], cw - 16);
+        ui_text_fit(x + 8, y + 17, 0.38f, COL_DIM, 0, lines[i][1], cw - 16);
+        if (i % 2) y += 35;
     }
     ui_text_wrap(14, y + 6, 0.4f, 13, COL_FAINT,
                  "Thanks to every homebrew developer who shares their games freely.", BOT_W - 28, 2);

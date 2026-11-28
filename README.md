@@ -137,19 +137,32 @@ After that, run **Actions → Refresh game catalog** (or `python3 tools/build_ca
 ## What's in the project
 
 ```
-source/main.c       screens, touch + button input, downloads
-source/ui.c         drawing helpers on citro2d (shapes, text, buttons)
+source/main.c       init, main loop, screen dispatch
+source/app.c        shared state, catalog refresh, status line, dialogs, shared widgets
+source/scr_home.c   Home screen (feed rows)        source/scr_browse.c    grid / list browser
+source/scr_details.c  one game                     source/scr_downloads.c download queue
+source/scr_sources.c  sources (approved + custom)  source/scr_settings.c  settings + About
+source/tiles.c      game tiles + badges            source/thumbs.c        thumbnail loader + cache
 source/art.c        background screenshot loader + SD cache
+source/imgutil.c    image decode / scaling helpers (stb_image)
+source/queue.c      background download queue
 source/net.c        HTTPS downloads (libcurl + mbedtls, cancellable, progress bar)
+source/update.c     self-update (.cia / .3dsx)    source/qr.c            QR scanning (camera + quirc)
+source/ui.c         drawing helpers on citro2d (shapes, text, buttons)
+pure C, host-tested (tests/):
 source/catalog.c    game list loader + supported consoles table
+source/store.c      installed / favorites / settings / custom sources on the SD card
+source/sources.c    approved + custom source lists
+source/feed.c       Home feed rows                source/appver.c        version compare
 tools/build_catalog.py   builds catalog/catalog.json from Homebrew Hub
+tools/validate_source.py checks a source catalog (see docs/SOURCE_FORMAT.md)
 assets/             icon, banner, CIA settings
 ```
 
 Optional: put a different catalog URL on the first line of `sd:/3ds/RetroBrew/catalog_url.txt` to override the built-in one.
 
-Credits: game data comes from the Homebrew Hub databases (gbdev/database, gbadev-org/games); every game belongs to its developer. JSON parsing uses cJSON (MIT), QR codes are read with quirc (ISC), images are decoded with stb_image / stb_image_write (public domain), and the CA certificates come from certifi (MPL-2.0). Screenshots belong to each game's developer.
+Credits: game data comes from the Homebrew Hub databases (gbdev/database, gbadev-org/games); every game belongs to its developer. Built on libctru, citro2d and citro3d (zlib License). Downloads use curl (curl License), mbedTLS (Apache-2.0) and zlib (zlib License). JSON parsing uses cJSON (MIT), QR codes are read with quirc (ISC), images are decoded with stb_image / stb_image_write (public domain), and the CA certificates come from certifi (MPL-2.0). Screenshots belong to each game's developer.
 
 ## License
 
-RetroBrew 3DS's own code is under the [MIT License](LICENSE): fork it, change it, make your own version. Bundled parts keep their own licenses: cJSON (MIT, `source/cJSON.LICENSE`), quirc (ISC, `source/quirc/LICENSE`) and the CA certificates from certifi (MPL-2.0). The games in the catalog are **not** covered by this license; each one belongs to its developer and is listed with its own license in the app.
+RetroBrew 3DS's own code is under the [MIT License](LICENSE): fork it, change it, make your own version. Bundled parts keep their own licenses: cJSON (MIT, `source/cJSON.LICENSE`), quirc (ISC, `source/quirc/LICENSE`), stb_image (public domain) and the CA certificates from certifi (MPL-2.0). The app is linked with libctru, citro2d, citro3d and zlib (zlib License), curl (curl License) and mbedTLS (Apache-2.0). The games in the catalog are **not** covered by this license; each one belongs to its developer and is listed with its own license in the app.

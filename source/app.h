@@ -71,8 +71,8 @@ void app_toggle_fav(int gi);     /* toggle + save + rows_dirty + status */
 bool app_is_installed(int gi);
 bool app_has_update(int gi);
 bool app_is_new(int gi);         /* added within 14 days of the catalog's updated date */
-bool app_is_custom(int gi);      /* from a custom (unchecked) source */
-void app_rom_path(int gi, char *out, size_t n);
+bool app_is_custom(int gi);      /* from a custom (unverified) source */
+void app_rom_path(int gi, char *out, size_t n); /* stats the SD card: don't call every frame */
 
 /* shared drawing helpers */
 const char *app_sys_name(const char *id);
@@ -83,7 +83,7 @@ void app_fmt_count(int n, char *out, size_t sz);
 void app_draw_app_bar(void);
 /* chip that wraps to the next line when it would pass max_x */
 void app_draw_chip(float *x, float *y, float x0, float max_x, const char *txt, u32 bg, u32 fg);
-/* Installed / Update available / Not downloaded, Favorite, NEW, Unchecked source */
+/* Installed / Update available / Not downloaded, Favorite, NEW, Unverified source */
 void app_draw_state_chips(int gi, float *x, float *y, float x0, float max_x);
 void app_draw_art_frame(float x, float y); /* big art (art.h) in a 166x150 frame */
 void app_draw_bottom_header(const char *title, bool back, bool search_btn, bool update_btn);

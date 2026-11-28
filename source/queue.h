@@ -12,7 +12,9 @@ typedef struct {
 #define QUEUE_MAX 64
 
 void queue_init(bool have_net);
-void queue_exit(void);                     /* cancels the active download, joins the thread */
+void queue_stop(void);                     /* cancels the active download, joins the thread;
+                                              finished items stay readable (queue_take_finished) */
+void queue_exit(void);                     /* queue_stop + forget every item */
 /* false if id already waiting/active, another waiting/active item targets the same path,
    the queue is full, or there is no network worker. */
 bool queue_add(const char *id, const char *title, const char *url, const char *path);

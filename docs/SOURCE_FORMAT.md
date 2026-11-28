@@ -28,17 +28,17 @@ A *source* is a JSON file listing games. RetroBrew's own catalog is one; you can
 
 | Key | Meaning | Required |
 |---|---|---|
-| `id` | Unique id, `[A-Za-z0-9._-]`, 1-64 chars | yes |
+| `id` | Unique id, `[A-Za-z0-9._-]`, 1-64 chars (if an id repeats, only the first entry is used) | yes |
 | `t` | Title | yes |
 | `s` | System: `gb gbc gba nes snes md sms gg pce ngp ws a26 lynx` | yes |
-| `u` | Direct download URL (`http://` or `https://`) | yes |
+| `u` | Direct download URL (`http://` or `https://`, any case) | yes |
 | `f` | File name to save as | yes |
 | `l` | Licence (or permission) the game is shared under | yes |
 | `d` | Developer | no |
 | `k` | Kind, e.g. `game`, `demo` | no |
-| `y` | Release date, `YYYY-MM-DD` | no |
+| `y` | Release date, `YYYY-MM-DD` (anything else is ignored) | no |
 | `x` | Description | no |
-| `i` | Screenshot URL (`http://` or `https://`) | no |
+| `i` | Screenshot URL (`http://` or `https://`, any case) | no |
 
 The official catalog also uses `ft` (featured) and `a` (date first seen), and a top-level `app` key. These are ignored in other sources.
 

@@ -13,6 +13,10 @@
 static int cur = -1;                 /* index into app.cat.games */
 static char cur_id[128] = "";        /* its id: indices change on reload */
 static ScreenId back_to = SCR_HOME;
+/* cached "Saves to" path (app_rom_path stats the SD card); path_gi -1 = recompute */
+static char path[256];
+static int path_gi = -1, path_ninst = -1;
+static char path_root[sizeof app.store.set.rom_root];
 
 #define BTN_X   12
 #define BTN_W   (BOT_W - 24)
@@ -27,6 +31,7 @@ static ScreenId back_to = SCR_HOME;
 void details_open(int gi) {
     if (gi < 0 || gi >= app.cat.count) return;
     cur = gi;
+    path_gi = -1;
     snprintf(cur_id, sizeof cur_id, "%s", app.cat.games[gi].id);
     if (app.scr != SCR_DETAILS) back_to = app.scr;
     app_status_clear();
@@ -38,6 +43,7 @@ void details_enter(void) {}
 
 void details_on_reload(void) {
     cur = -1; /* indices changed: find the game again by id */
+    path_gi = -1;
     for (int i = 0; cur_id[0] && i < app.cat.count; i++)
         if (strcmp(app.cat.games[i].id, cur_id) == 0) { cur = i; break; }
     app.details_game = cur;
@@ -97,9 +103,11 @@ void details_draw_info(int gi, const char *pos_text) {
     /* source */
     if (g->src >= 0 && g->src < app.n_sources) {
         const Source *s = &app.sources[g->src];
-        if (s->custom) ui_text_fit(x0, 194, 0.42f, COL_WARN, 0, "Unverified source", cw);
-        else {
-            char src[100];
+        char src[110];
+        if (s->custom) {
+            snprintf(src, sizeof src, "Unverified source: %s", s->name);
+            ui_text_fit(x0, 194, 0.42f, COL_WARN, 0, src, cw);
+        } else {
             snprintf(src, sizeof src, "Source: %s", s->name);
             ui_text_fit(x0, 194, 0.42f, COL_DIM, 0, src, cw);
         }
@@ -179,8 +187,14 @@ void details_draw_bottom(void) {
     char line[128];
     snprintf(line, sizeof line, "Plays in: %s", s ? s->player : "?");
     ui_text_fit(BTN_X, 156, 0.5f, COL_TEXT, 0, line, BTN_W);
-    char path[256], dest[290];
-    app_rom_path(cur, path, sizeof path);
+    /* app_rom_path checks the SD card: only recompute when something it depends on changed */
+    if (path_gi != cur || path_ninst != app.store.n_inst || strcmp(path_root, app.store.set.rom_root) != 0) {
+        app_rom_path(cur, path, sizeof path);
+        path_gi = cur;
+        path_ninst = app.store.n_inst;
+        snprintf(path_root, sizeof path_root, "%s", app.store.set.rom_root);
+    }
+    char dest[290];
     snprintf(dest, sizeof dest, "Saves to: %s", path);
     ui_text_fit(BTN_X, 178, 0.4f, COL_DIM, 0, dest, BTN_W);
     if (!app.net) ui_text(BTN_X, 198, 0.4f, COL_ERR, 0, "Offline - downloads are unavailable");

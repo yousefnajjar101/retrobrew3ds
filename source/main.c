@@ -70,12 +70,14 @@ int main(int argc, char **argv) {
         app_draw_frame();
     }
 
+    art_exit(); /* stops the art thread before networking shuts down */
+    thumbs_exit();
+    queue_stop(); /* cancels the active download before networking shuts down */
+    app_poll_queue(); /* records downloads that finished just before exit (saves installed.json) */
     feed_free_rows(app.rows, app.n_rows);
     catalog_free(&app.cat);
     store_free(&app.store);
-    art_exit(); /* stops the art thread before networking shuts down */
-    thumbs_exit();
-    queue_exit(); /* cancels the active download before networking shuts down */
+    queue_exit();
     if (app.net) net_exit();
     ui_exit();
     romfsExit();

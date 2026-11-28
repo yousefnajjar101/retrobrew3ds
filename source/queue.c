@@ -163,7 +163,7 @@ void queue_init(bool have_net) {
     inited = true;
 }
 
-void queue_exit(void) {
+void queue_stop(void) {
     if (!inited) return;
     if (worker_thread) {
         quit = true; /* makes dl_progress return false: the active download stops */
@@ -172,6 +172,11 @@ void queue_exit(void) {
         threadFree(worker_thread);
         worker_thread = NULL;
     }
+}
+
+void queue_exit(void) {
+    if (!inited) return;
+    queue_stop();
     count = 0;
     inited = false;
 }

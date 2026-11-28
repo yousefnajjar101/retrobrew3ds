@@ -112,7 +112,8 @@ static const char *pretty_path(const char *p, char *buf, size_t n) {
 }
 
 void app_rom_path(int gi, char *out, size_t n) {
-    store_rom_path(&app.store, &app.cat.games[gi], out, n);
+    /* app_file_exists: never pick a file this game didn't download (net_download replaces it) */
+    store_rom_path(&app.store, &app.cat.games[gi], app_file_exists, out, n);
 }
 
 bool app_is_installed(int gi) {
@@ -809,12 +810,12 @@ bool app_add_custom_source(const char *url_in) {
     if (ul >= sizeof url) { app_status(COL_ERR, "That address is too long"); return false; }
     memcpy(url, url_in, ul);
     url[ul] = 0;
-    bool http = strncmp(url, "http://", 7) == 0, https = strncmp(url, "https://", 8) == 0;
+    bool http = catalog_url_scheme(url); /* any case; stored with a lower-case scheme */
     char host[64];
     url_host(url, host, sizeof host);
     bool clean = true;
     for (const char *p = url; *p; p++) if ((unsigned char)*p <= 0x20 || (unsigned char)*p == 0x7f) clean = false;
-    if (!(http || https) || !clean || !host[0]) {
+    if (!http || !clean || !host[0]) {
         app_status(COL_ERR, "Enter a web address starting with http:// or https://");
         return false;
     }
@@ -913,7 +914,8 @@ void app_toggle_fav(int gi) {
 
 void app_poll_queue(void) {
     QItem fin[8];
-    int n = queue_take_finished(fin, 8);
+    int n;
+    while ((n = queue_take_finished(fin, 8)) > 0) /* all of them, 8 at a time */
     for (int i = 0; i < n; i++) {
         char buf[200];
         if (fin[i].state == Q_DONE) {
@@ -1047,7 +1049,7 @@ void app_draw_state_chips(int gi, float *x, float *y, float x0, float max_x) {
     if (store_is_fav(&app.store, app.cat.games[gi].id))
         app_draw_chip(x, y, x0, max_x, "Favorite", RGBA(0x4d, 0x42, 0x12, 0xff), COL_WARN);
     if (app_is_new(gi)) app_draw_chip(x, y, x0, max_x, "NEW", COL_BRAND, RGBA(0x10, 0x10, 0x16, 0xff));
-    if (app_is_custom(gi)) app_draw_chip(x, y, x0, max_x, "Unchecked source", COL_PANEL_HI, COL_DIM);
+    if (app_is_custom(gi)) app_draw_chip(x, y, x0, max_x, "Unverified source", COL_PANEL_HI, COL_DIM);
 }
 
 void app_draw_art_frame(float x, float y) {

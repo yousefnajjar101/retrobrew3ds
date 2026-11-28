@@ -4,7 +4,9 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
+#include <strings.h>
 
 /* Everything the 3DS / New 3DS can emulate well. Systems with no games in
    the catalog are hidden from the menu automatically. */
@@ -89,7 +91,7 @@ static char *read_file(const char *path, long max_bytes) {
 }
 
 bool catalog_safe_filename(const char *file, const char *sys) {
-    if (!file || !file[0]) return false;
+    if (!file || !file[0] || file[0] == '.') return false; /* no hidden / dot files */
     const SystemInfo *si = system_find(sys ? sys : "");
     if (!si) return false;
     for (const char *p = file; *p; p++) {
@@ -122,8 +124,32 @@ static void free_game(Game *g) {
     memset(g, 0, sizeof *g);
 }
 
-static bool has_http(const char *u) {
-    return strncmp(u, "http://", 7) == 0 || strncmp(u, "https://", 8) == 0;
+bool catalog_url_scheme(char *u) {
+    if (!u) return false;
+    size_t k = strncasecmp(u, "http://", 7) == 0 ? 4 : strncasecmp(u, "https://", 8) == 0 ? 5 : 0;
+    for (size_t i = 0; i < k; i++) u[i] = (char)tolower((unsigned char)u[i]);
+    return k != 0;
+}
+
+/* strict YYYY-MM-DD with a real month and day */
+static bool valid_ymd(const char *d) {
+    if (strlen(d) != 10 || d[4] != '-' || d[7] != '-') return false;
+    for (int i = 0; i < 10; i++)
+        if (i != 4 && i != 7 && !(d[i] >= '0' && d[i] <= '9')) return false;
+    int y = atoi(d), m = (d[5] - '0') * 10 + (d[6] - '0'), day = (d[8] - '0') * 10 + (d[9] - '0');
+    static const int mdays[12] = {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (m < 1 || m > 12 || day < 1 || day > mdays[m - 1]) return false;
+    if (m == 2 && day == 29 && !((y % 4 == 0 && y % 100 != 0) || y % 400 == 0)) return false;
+    return true;
+}
+
+/* replaces *field with "" (returns false if out of memory) */
+static bool blank(char **field) {
+    char *e = dup_n("", 0);
+    if (!e) return false;
+    free(*field);
+    *field = e;
+    return true;
 }
 
 /* Fills *o from JSON; returns false (with *o freed) if the entry must be skipped. */
@@ -165,8 +191,11 @@ static bool make_game(Game *o, const cJSON *g, int src, const char *src_id, bool
         const cJSON *ft = cJSON_GetObjectItemCaseSensitive(g, "ft");
         o->featured = cJSON_IsNumber(ft) && ft->valueint == 1;
     } else if (ok) {
-        ok = !absurd && has_http(o->url) && catalog_safe_filename(o->file, o->sys) &&
-             (!o->art[0] || has_http(o->art));
+        ok = !absurd && catalog_url_scheme(o->url) && catalog_safe_filename(o->file, o->sys) &&
+             (!o->art[0] || catalog_url_scheme(o->art));
+        /* "a" (date first seen) is the official catalog's; "y" only if it is a real date */
+        if (ok) ok = blank(&o->added);
+        if (ok && !valid_ymd(o->date)) ok = blank(&o->date);
     }
     if (!ok) free_game(o);
     return ok;
@@ -189,6 +218,12 @@ static void read_app(Catalog *c, const cJSON *root) {
     ai->present = true;
 }
 
+static uint32_t hash_str(const char *p) {
+    uint32_t h = 2166136261u;
+    for (; *p; p++) { h ^= (unsigned char)*p; h *= 16777619u; }
+    return h;
+}
+
 int catalog_append_file(Catalog *c, const char *path, int src, const char *src_id, bool trusted) {
     if (!trusted && (!src_id || !src_id[0])) return -1;
     char *text = read_file(path, trusted ? TRUSTED_MAX_BYTES : UNTRUSTED_MAX_BYTES);
@@ -206,12 +241,31 @@ int catalog_append_file(Catalog *c, const char *path, int src, const char *src_i
         Game *ng = (Game *)realloc(c->games, (size_t)(c->count + n) * sizeof(Game));
         if (!ng) { cJSON_Delete(root); return -1; }
         c->games = ng;
+        /* open-addressing set of the ids added so far (indices into c->games): a later
+           duplicate id in the same file is skipped, the first one wins */
+        size_t cap = 16;
+        while (cap < (size_t)n * 2) cap *= 2;
+        int *set = (int *)malloc(cap * sizeof(int));
+        if (!set) { cJSON_Delete(root); return -1; }
+        for (size_t i = 0; i < cap; i++) set[i] = -1;
         const cJSON *g;
         int seen = 0;
         cJSON_ArrayForEach(g, games) {
             if (seen++ >= n) break;
-            if (make_game(&c->games[c->count], g, src, src_id, trusted)) { c->count++; added++; }
+            Game *o = &c->games[c->count];
+            if (!make_game(o, g, src, src_id, trusted)) continue;
+            size_t h = hash_str(o->id) & (cap - 1);
+            bool dup = false;
+            while (set[h] >= 0) {
+                if (strcmp(c->games[set[h]].id, o->id) == 0) { dup = true; break; }
+                h = (h + 1) & (cap - 1);
+            }
+            if (dup) { free_game(o); continue; }
+            set[h] = c->count;
+            c->count++;
+            added++;
         }
+        free(set);
     }
     if (trusted) {
         const cJSON *upd = cJSON_GetObjectItemCaseSensitive(root, "updated");

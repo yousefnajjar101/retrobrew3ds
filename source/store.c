@@ -345,6 +345,7 @@ int store_migrate(Store *s, const Catalog *c, FileExistsFn exists, const char *d
     int added = 0;
     for (int i = 0; i < c->count; i++) {
         const Game *g = &c->games[i];
+        if (g->src != 0) continue; /* only the official catalog: v1.x never downloaded from other sources */
         if (!g->id || !g->url || !g->sys || !g->sys[0] || !g->file || !g->file[0]) continue;
         if (find_inst(s, g->id) >= 0) continue;
         char path[300];
@@ -357,11 +358,16 @@ int store_migrate(Store *s, const Catalog *c, FileExistsFn exists, const char *d
     return added;
 }
 
-void store_rom_path(const Store *s, const Game *g, char *out, size_t n) {
+/* with no record for id, a file already on disk is someone else's (never overwrite it) */
+static bool path_busy(const Store *s, const char *id, const char *path, FileExistsFn exists) {
+    return path_taken(s, id, path) || (exists && exists(path));
+}
+
+void store_rom_path(const Store *s, const Game *g, FileExistsFn exists, char *out, size_t n) {
     const InstRec *rec = store_installed(s, g->id);
     if (rec) { snprintf(out, n, "%s", rec->path); return; }
     default_path(s, g, out, n);
-    if (!path_taken(s, g->id, out)) return;
+    if (!path_busy(s, g->id, out, exists)) return;
     char base[300];
     default_path(s, g, base, sizeof base);
     const char *slash = strrchr(base, '/');
@@ -369,6 +375,6 @@ void store_rom_path(const Store *s, const Game *g, char *out, size_t n) {
     size_t cut = (dot && slash && dot > slash) ? (size_t)(dot - base) : strlen(base);
     for (int k = 2; k < 10000; k++) {
         snprintf(out, n, "%.*s-%d%s", (int)cut, base, k, base + cut);
-        if (!path_taken(s, g->id, out)) return;
+        if (!path_busy(s, g->id, out, exists)) return;
     }
 }

@@ -103,6 +103,8 @@ static void test_safe_filename(void) {
     CHECK(!catalog_safe_filename("x.gb", "psx"));     /* unknown system */
     CHECK(!catalog_safe_filename("noext", "gb"));
     CHECK(!catalog_safe_filename("../x.gb", "gb"));
+    CHECK(!catalog_safe_filename(".x.gb", "gb"));     /* no leading dot */
+    CHECK(!catalog_safe_filename(".gb", "gb"));
 }
 
 static void test_untrusted_hardening(void) {
@@ -115,7 +117,7 @@ static void test_untrusted_hardening(void) {
         CHECK(strlen(c.games[0].title) == 60);
         CHECK(strcmp(c.games[1].id, "h/kind40") == 0);
         CHECK(strlen(c.games[1].kind) == 16);
-        CHECK(strlen(c.games[1].date) == 16);
+        CHECK(strcmp(c.games[1].date, "") == 0); /* not a valid YYYY-MM-DD: dropped */
     }
     catalog_free(&c);
 }
@@ -137,6 +139,38 @@ static void test_custom_ok_fixture(void) {
     catalog_free(&c);
 }
 
+static void test_untrusted_dates_dups_scheme(void) {
+    Catalog c = {0};
+    CHECK(catalog_append_file(&c, "data/untrusted_fields.json", 1, "u", false) == 3);
+    CHECK(c.count == 3);
+    if (c.count == 3) {
+        CHECK(strcmp(c.games[0].id, "u/dated") == 0);
+        CHECK(strcmp(c.games[0].title, "Dated") == 0);     /* first of two "dated" wins */
+        CHECK(strcmp(c.games[0].date, "2024-02-29") == 0); /* leap day kept */
+        CHECK(strcmp(c.games[0].added, "") == 0);          /* "a" is official-only */
+        CHECK(strcmp(c.games[0].url, "https://x/a.gb") == 0); /* scheme lower-cased */
+        CHECK(strcmp(c.games[0].art, "http://x/a.png") == 0);
+        CHECK(strcmp(c.games[1].id, "u/baddate") == 0 && strcmp(c.games[1].date, "") == 0);
+        CHECK(strcmp(c.games[2].id, "u/baddate2") == 0 && strcmp(c.games[2].date, "") == 0);
+    }
+    catalog_free(&c);
+    /* trusted: duplicates skipped too, "a" kept */
+    CHECK(catalog_append_file(&c, "data/untrusted_fields.json", 0, "official", true) == 4);
+    if (c.count == 4) {
+        CHECK(strcmp(c.games[0].added, "2026-11-01") == 0);
+        CHECK(strcmp(c.games[0].title, "Dated") == 0);
+        CHECK(strcmp(c.games[3].id, "dotfile") == 0);
+    }
+    catalog_free(&c);
+}
+
+static void test_url_scheme(void) {
+    char a[] = "HTTP://Example.com/X", b[] = "hTtPs://e/Y", d[] = "ftp://x", e[] = "http:/x";
+    CHECK(catalog_url_scheme(a) && strcmp(a, "http://Example.com/X") == 0);
+    CHECK(catalog_url_scheme(b) && strcmp(b, "https://e/Y") == 0);
+    CHECK(!catalog_url_scheme(d) && !catalog_url_scheme(e));
+}
+
 int main(void) {
     RUN(test_official_reads_new_fields);
     RUN(test_untrusted_ignores_ft_and_app);
@@ -149,5 +183,7 @@ int main(void) {
     RUN(test_untrusted_hardening);
     RUN(test_untrusted_needs_src_id);
     RUN(test_custom_ok_fixture);
+    RUN(test_untrusted_dates_dups_scheme);
+    RUN(test_url_scheme);
     T_MAIN_END("test_catalog");
 }

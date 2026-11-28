@@ -39,8 +39,10 @@ void store_set_src_enabled(Store *s, const char *src_id, bool on);
 bool store_add_custom(Store *s, const char *id, const char *name, const char *url); /* false if id exists or 16 already */
 void store_remove_custom(Store *s, const char *id);
 typedef bool (*FileExistsFn)(const char *path);
-/* Records every catalog game whose default path exists and isn't recorded yet. Returns count added. */
+/* Records every official (src 0) game whose default path exists and isn't recorded yet.
+   Returns count added. */
 int  store_migrate(Store *s, const Catalog *c, FileExistsFn exists, const char *date);
-/* Writes "<rom_root>/<sys>/<file>" into out; if that path is recorded for a different id,
-   inserts "-<n>" before the extension (n = 2,3,...) until free. */
-void store_rom_path(const Store *s, const Game *g, char *out, size_t n);
+/* Writes the recorded path if g is installed. Otherwise "<rom_root>/<sys>/<file>"; if that path
+   is recorded for a different id or (exists != NULL) already exists on disk, inserts "-<n>"
+   before the extension (n = 2,3,...) until free. */
+void store_rom_path(const Store *s, const Game *g, FileExistsFn exists, char *out, size_t n);

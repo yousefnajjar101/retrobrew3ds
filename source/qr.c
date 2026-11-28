@@ -27,7 +27,9 @@
 
 #define NOT_WEB "That QR code isn't a web address"
 
-static u8 frame[FRAME_BYTES]; /* static: a DMA still in flight on exit never lands in freed memory */
+/* static: a DMA still in flight on exit never lands in freed memory; 64-byte aligned for the
+   camera DMA (cache-line sized) */
+static u8 frame[FRAME_BYTES] __attribute__((aligned(64)));
 static struct quirc_code qcode;
 static struct quirc_data qdata;
 

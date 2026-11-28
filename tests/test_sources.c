@@ -18,6 +18,21 @@ static void test_parse_approved(void) {
     CHECK(sources_parse_approved("{", s, MAX_SOURCES) == 0);
 }
 
+static void test_url_scheme_any_case(void) {
+    const char *j = "{\"v\":1,\"sources\":["
+        "{\"id\":\"official\",\"name\":\"RetroBrew\",\"url\":\"HTTPS://example.com/o.json\"}]}";
+    Source s[MAX_SOURCES];
+    CHECK(sources_parse_approved(j, s, MAX_SOURCES) == 1);
+    CHECK(strcmp(s[0].url, "https://example.com/o.json") == 0);
+    Store st; memset(&st, 0, sizeof st);
+    CustomSrc cs; memset(&cs, 0, sizeof cs);
+    strcpy(cs.id, "c-12345678"); strcpy(cs.name, "Mine"); strcpy(cs.url, "Http://example.com/m.json");
+    st.cus = &cs; st.n_cus = 1;
+    Source out[MAX_SOURCES];
+    CHECK(sources_active(s, 1, &st, out, MAX_SOURCES) == 2);
+    CHECK(strcmp(out[1].url, "http://example.com/m.json") == 0);
+}
+
 static void test_active_respects_disabled_and_custom(void) {
     Source ap[2]; memset(ap, 0, sizeof ap);
     strcpy(ap[0].id, "official"); strcpy(ap[0].name, "Official"); strcpy(ap[0].url, "https://example.com/o.json"); ap[0].official = true;
@@ -104,6 +119,7 @@ static void test_load_all_skips_missing_and_bad(void) {
 }
 
 int main(void) {
+    RUN(test_url_scheme_any_case);
     RUN(test_parse_approved);
     RUN(test_active_respects_disabled_and_custom);
     RUN(test_active_drops_bad_custom);

@@ -27,8 +27,9 @@ static bool id_ok(const char *id) {
     return true;
 }
 
-static bool url_ok(const char *u) {
-    return strncmp(u, "http://", 7) == 0 || strncmp(u, "https://", 8) == 0;
+/* http:// or https:// in any case; the scheme is lower-cased in place */
+static bool url_ok(char *u) {
+    return catalog_url_scheme(u);
 }
 
 /* true when the JSON string is present, non-empty and fits in cap bytes with its terminator
@@ -80,14 +81,14 @@ int sources_active(const Source *approved, int n_approved, const Store *s, Sourc
     }
     if (s) for (int i = 0; i < s->n_cus && n < max; i++) {
         const CustomSrc *cu = &s->cus[i];
-        if (!id_ok(cu->id) || !url_ok(cu->url)) continue;
-        bool dup = false;
-        for (int k = 0; k < n; k++) if (strcmp(out[k].id, cu->id) == 0) dup = true;
-        if (dup) continue;
         Source c; memset(&c, 0, sizeof c);
-        snprintf(c.id, sizeof c.id, "%s", s->cus[i].id);
-        snprintf(c.name, sizeof c.name, "%s", s->cus[i].name);
-        snprintf(c.url, sizeof c.url, "%s", s->cus[i].url);
+        snprintf(c.id, sizeof c.id, "%s", cu->id);
+        snprintf(c.name, sizeof c.name, "%s", cu->name);
+        snprintf(c.url, sizeof c.url, "%s", cu->url);
+        if (!id_ok(c.id) || !url_ok(c.url)) continue;
+        bool dup = false;
+        for (int k = 0; k < n; k++) if (strcmp(out[k].id, c.id) == 0) dup = true;
+        if (dup) continue;
         c.custom = true;
         out[n++] = c;
     }

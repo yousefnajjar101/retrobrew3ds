@@ -1,0 +1,7 @@
+{"games":[
+ {"id":"dated","t":"Dated","s":"gb","u":"HTTPS://x/a.gb","i":"Http://x/a.png","f":"a.gb","y":"2024-02-29","a":"2026-11-01"},
+ {"id":"baddate","t":"Bad Date","s":"gb","u":"https://x/b.gb","f":"b.gb","y":"2023-02-29"},
+ {"id":"baddate2","t":"Bad Date 2","s":"gb","u":"https://x/c.gb","f":"c.gb","y":"2024-13-01"},
+ {"id":"dated","t":"Second Copy","s":"gb","u":"https://x/d.gb","f":"d.gb"},
+ {"id":"dotfile","t":"Dot File","s":"gb","u":"https://x/e.gb","f":".hidden.gb"}
+]}

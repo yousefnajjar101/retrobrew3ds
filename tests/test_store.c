@@ -118,7 +118,7 @@ static void test_installed_path_survives_root_change(void) {
     fresh_dir();
     Store s; store_init(&s, dir);
     Game g = mk("a", "gb", "a.gb", "u");
-    char p[300]; store_rom_path(&s, &g, p, sizeof p);
+    char p[300]; store_rom_path(&s, &g, NULL, p, sizeof p);
     store_set_installed(&s, "a", "u", p, "d");
     strcpy(s.set.rom_root, "sdmc:/games");
     CHECK(strncmp(store_installed(&s, "a")->path, "sdmc:/roms/", 11) == 0);
@@ -131,13 +131,13 @@ static void test_unique_path_on_collision(void) {
     store_set_installed(&s, "id1", "u", "sdmc:/roms/gb/a.gb", "d");
     Game g2 = mk("id2", "gb", "a.gb", "u"), g1 = mk("id1", "gb", "a.gb", "u");
     char p[300];
-    store_rom_path(&s, &g2, p, sizeof p);
+    store_rom_path(&s, &g2, NULL, p, sizeof p);
     CHECK(strcmp(p, "sdmc:/roms/gb/a-2.gb") == 0);
-    store_rom_path(&s, &g1, p, sizeof p);
+    store_rom_path(&s, &g1, NULL, p, sizeof p);
     CHECK(strcmp(p, "sdmc:/roms/gb/a.gb") == 0);
     store_set_installed(&s, "id2", "u", "sdmc:/roms/gb/a-2.gb", "d");
     Game g3 = mk("id3", "gb", "a.gb", "u");
-    store_rom_path(&s, &g3, p, sizeof p);
+    store_rom_path(&s, &g3, NULL, p, sizeof p);
     CHECK(strcmp(p, "sdmc:/roms/gb/a-3.gb") == 0);
     store_free(&s);
 }
@@ -194,7 +194,7 @@ static void test_rom_path_reuses_recorded(void) {
     Game g = mk("a", "gb", "a.gb", "u");
     store_set_installed(&s, "a", "u", "sdmc:/roms/gb/a-2.gb", "d");
     strcpy(s.set.rom_root, "sdmc:/games");
-    char p[300]; store_rom_path(&s, &g, p, sizeof p);
+    char p[300]; store_rom_path(&s, &g, NULL, p, sizeof p);
     CHECK(strcmp(p, "sdmc:/roms/gb/a-2.gb") == 0);
     store_free(&s);
 }
@@ -204,8 +204,40 @@ static void test_path_collision_case_insensitive(void) {
     Store s; store_init(&s, dir);
     store_set_installed(&s, "id1", "u", "sdmc:/roms/gb/Game.gb", "d");
     Game g = mk("id2", "gb", "game.gb", "u");
-    char p[300]; store_rom_path(&s, &g, p, sizeof p);
+    char p[300]; store_rom_path(&s, &g, NULL, p, sizeof p);
     CHECK(strcmp(p, "sdmc:/roms/gb/game-2.gb") == 0);
+    store_free(&s);
+}
+
+static void test_migrate_official_only(void) {
+    fresh_dir();
+    Store s; store_init(&s, dir);
+    Game gs[2] = { mk("c-1/a", "gb", "a.gb", "http://c/a"), mk("b", "gb", "b.gb", "http://u/b") };
+    gs[0].src = 2; /* a custom source claiming the user's file */
+    Catalog c = {0}; c.games = gs; c.count = 2;
+    CHECK(store_migrate(&s, &c, all_exist, "d") == 1);
+    CHECK(store_installed(&s, "c-1/a") == NULL);
+    CHECK(store_installed(&s, "b") != NULL);
+    store_free(&s);
+}
+
+static bool a_and_a2_exist(const char *p) {
+    return strcmp(p, "sdmc:/roms/gb/a.gb") == 0 || strcmp(p, "sdmc:/roms/gb/a-2.gb") == 0;
+}
+
+static void test_rom_path_avoids_unrecorded_files(void) {
+    fresh_dir();
+    Store s; store_init(&s, dir);
+    Game g = mk("c-1/a", "gb", "a.gb", "u");
+    char p[300];
+    store_rom_path(&s, &g, a_and_a2_exist, p, sizeof p);
+    CHECK(strcmp(p, "sdmc:/roms/gb/a-3.gb") == 0);
+    store_rom_path(&s, &g, fake_exists, p, sizeof p);
+    CHECK(strcmp(p, "sdmc:/roms/gb/a-2.gb") == 0);
+    /* once recorded, the game keeps (and may overwrite) its own file */
+    store_set_installed(&s, "c-1/a", "u", "sdmc:/roms/gb/a.gb", "d");
+    store_rom_path(&s, &g, all_exist, p, sizeof p);
+    CHECK(strcmp(p, "sdmc:/roms/gb/a.gb") == 0);
     store_free(&s);
 }
 
@@ -221,5 +253,7 @@ int main(void) {
     RUN(test_migrate_skips_collisions_and_empty);
     RUN(test_rom_path_reuses_recorded);
     RUN(test_path_collision_case_insensitive);
+    RUN(test_migrate_official_only);
+    RUN(test_rom_path_avoids_unrecorded_files);
     T_MAIN_END("test_store");
 }
