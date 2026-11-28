@@ -20,6 +20,7 @@
 #include "art.h"
 #include "catalog.h"
 #include "net.h"
+#include "queue.h"
 #include "thumbs.h"
 #include "ui.h"
 
@@ -71,6 +72,7 @@ static signed char *installed = NULL; /* per game: -1 unknown, 0 no, 1 yes */
 static char status[128] = "";
 static u32 status_col = 0;
 static u64 status_time = 0;
+static char queue_line[96] = ""; /* "Downloading (2 in queue) - 45%", refreshed each frame */
 
 /* scrolling (pixels) with drag + momentum */
 typedef struct { float pos, vel, goal; } Scroll;
@@ -250,6 +252,7 @@ static void draw_top_footer(const char *hint) {
     ui_rect(0, 212, TOP_W, 28, COL_BAR);
     ui_rect(0, 212, TOP_W, 1, COL_LINE);
     if (status_visible()) ui_text_fit(TOP_W / 2, 218, 0.5f, status_col, 1, status, TOP_W - 20);
+    else if (queue_line[0]) ui_text_fit(TOP_W / 2, 218, 0.5f, COL_OK, 1, queue_line, TOP_W - 20);
     else ui_text(TOP_W / 2, 219, 0.45f, COL_DIM, 1, hint);
 }
 
@@ -382,7 +385,7 @@ static void draw_top_list(void) {
     const SystemInfo *s = system_find(g->sys);
     char hint[96];
     snprintf(hint, sizeof hint, "Plays in %s", s ? s->player : "?");
-    if (status_visible()) draw_top_footer("");
+    if (status_visible() || queue_line[0]) draw_top_footer("");
     else {
         ui_rect(0, 212, TOP_W, 28, COL_BAR);
         ui_rect(0, 212, TOP_W, 1, COL_LINE);
@@ -522,8 +525,12 @@ static void draw_bottom_list(void) {
         int gi = view[list_sel];
         bool have = is_installed(gi);
         u32 acc = sys_color(cat.games[gi].sys);
-        ui_button(8, FOOTER_Y + 6, 204, 30, have ? "Re-download" : "Download", 0.55f,
-                  net ? acc : COL_PANEL, net ? RGBA(0x0e, 0x10, 0x16, 0xff) : COL_FAINT);
+        if (queue_is_pending(cat.games[gi].id))
+            ui_button(8, FOOTER_Y + 6, 204, 30, "Queued - " GLYPH_B " Cancel", 0.55f,
+                      COL_PANEL_HI, COL_WARN);
+        else
+            ui_button(8, FOOTER_Y + 6, 204, 30, have ? "Re-download" : "Download", 0.55f,
+                      net ? acc : COL_PANEL, net ? RGBA(0x0e, 0x10, 0x16, 0xff) : COL_FAINT);
         ui_button(218, FOOTER_Y + 6, 94, 30, "Delete", 0.5f,
                   have ? RGBA(0x5a, 0x23, 0x27, 0xff) : COL_PANEL, have ? COL_ERR : COL_FAINT);
     }
@@ -653,15 +660,53 @@ static void refresh_catalog(void) {
 static void download_game(int gi) {
     const Game *g = &cat.games[gi];
     if (!net) { set_status(COL_ERR, "No network connection"); return; }
-    char dir[128], path[256], err[128];
-    snprintf(dir, sizeof dir, ROM_ROOT "/%s", g->sys);
-    mkdirs(dir);
+    if (queue_is_pending(g->id)) {
+        queue_cancel(g->id);
+        set_status(COL_WARN, "Download cancelled");
+        return;
+    }
+    char path[256];
     rom_path(g, path, sizeof path);
-    NetResult r = run_download(g->url, path, "Downloading", g->title, err, sizeof err);
-    installed[gi] = -1;
-    if (r == NET_OK) set_status(COL_OK, "Saved to sd:/roms/%s/%s", g->sys, g->file);
-    else if (r == NET_CANCELLED) set_status(COL_WARN, "Download cancelled");
-    else set_status(COL_ERR, "Download failed: %.80s", err);
+    if (queue_add(g->id, g->title, g->url, path)) set_status(COL_OK, "Queued %s", g->title);
+    else set_status(COL_ERR, "Can't queue this game right now");
+}
+
+/* Each frame: handle downloads that finished, refresh the progress line. */
+static void queue_poll(void) {
+    QItem fin[8];
+    int n = queue_take_finished(fin, 8);
+    for (int i = 0; i < n; i++) {
+        const Game *g = NULL;
+        for (int k = 0; k < cat.count; k++) {
+            if (strcmp(cat.games[k].id, fin[i].id) != 0) continue;
+            g = &cat.games[k];
+            if (installed) installed[k] = -1; /* re-stat on next use */
+            break;
+        }
+        if (fin[i].state == Q_DONE) {
+            if (g) set_status(COL_OK, "Saved to sd:/roms/%s/%s", g->sys, g->file);
+            else set_status(COL_OK, "Saved %s", fin[i].title);
+        } else {
+            set_status(COL_ERR, "Download failed: %.80s", fin[i].err);
+        }
+    }
+
+    queue_line[0] = 0;
+    int act = queue_active_count();
+    if (act > 0) {
+        static QItem snap[QUEUE_MAX];
+        int cnt = queue_snapshot(snap, QUEUE_MAX);
+        int pct = -1;
+        for (int i = 0; i < cnt; i++) {
+            if (snap[i].state != Q_ACTIVE) continue;
+            if (snap[i].total > 0) pct = (int)(snap[i].now * 100.0 / snap[i].total);
+            break;
+        }
+        if (pct >= 0)
+            snprintf(queue_line, sizeof queue_line, "Downloading (%d in queue) - %d%%", act, pct);
+        else
+            snprintf(queue_line, sizeof queue_line, "Downloading (%d in queue)...", act);
+    }
 }
 
 static void delete_game(int gi) {
@@ -832,7 +877,15 @@ static void handle_buttons(u32 down, u32 rep) {
         status[0] = 0;
         ensure_visible(&list_scroll, list_sel * (float)ROW_H, ROW_H, LIST_H, list_max_scroll());
     }
-    if (down & KEY_B) { back_to_menu(); return; }
+    if (down & KEY_B) {
+        if (view_count > 0 && queue_is_pending(cat.games[view[list_sel]].id)) {
+            queue_cancel(cat.games[view[list_sel]].id);
+            set_status(COL_WARN, "Download cancelled");
+        } else {
+            back_to_menu();
+        }
+        return;
+    }
     if (down & KEY_Y) { do_search(); return; }
     if ((down & KEY_A) && view_count > 0) download_game(view[list_sel]);
     if ((down & KEY_X) && view_count > 0) delete_game(view[list_sel]);
@@ -849,6 +902,7 @@ int main(void) {
     net = net_init();
     art_init(net);
     thumbs_init(net);
+    queue_init(net);
     mkdirs(APP_DIR);
     mkdirs(ROM_ROOT);
     load_best_catalog();
@@ -886,6 +940,7 @@ int main(void) {
         }
 #endif
         thumbs_update();
+        queue_poll();
         draw_all();
     }
 
@@ -894,6 +949,7 @@ int main(void) {
     catalog_free(&cat);
     art_exit(); /* stops the art thread before networking shuts down */
     thumbs_exit();
+    queue_exit(); /* cancels the active download before networking shuts down */
     if (net) net_exit();
     ui_exit();
     romfsExit();

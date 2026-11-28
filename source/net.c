@@ -63,13 +63,15 @@ NetResult net_download(const char *url, const char *path,
         if (err) snprintf(err, errlen, "Can't write to SD card");
         return NET_FAIL;
     }
-    /* Bigger stdio buffer = much faster SD writes on 3DS */
-    static char iobuf[64 * 1024];
-    setvbuf(f, iobuf, _IOFBF, sizeof iobuf);
+    /* Bigger stdio buffer = much faster SD writes on 3DS. Per call (not static): the
+       download queue thread and a blocking download on the UI thread may overlap. */
+    char *iobuf = (char *)malloc(64 * 1024);
+    if (iobuf) setvbuf(f, iobuf, _IOFBF, 64 * 1024);
 
     CURL *h = curl_easy_init();
     if (!h) {
         fclose(f);
+        free(iobuf);
         remove(part);
         if (err) snprintf(err, errlen, "curl init failed");
         return NET_FAIL;
@@ -96,6 +98,7 @@ NetResult net_download(const char *url, const char *path,
     CURLcode rc = curl_easy_perform(h);
     curl_easy_cleanup(h);
     fclose(f);
+    free(iobuf); /* after fclose: stdio flushes into it */
 
     if (rc != CURLE_OK) {
         remove(part);
