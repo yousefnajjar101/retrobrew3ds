@@ -44,7 +44,7 @@ int main(void) {
     store_init(&app.store, APP_DIR);
     app_mkdirs(app.store.set.rom_root);
     thumbs_set_enabled(app.store.set.show_art);
-    app_reload();
+    app_reload(!app.net); /* with network, migration waits for the refresh below */
     home_enter();
     if (app.net) app_refresh_catalogs(); /* B or Cancel skips; falls back to the saved list */
     else app_status(COL_ERR, "No network - using the saved game list");

@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
+#include <dirent.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
@@ -244,7 +246,69 @@ static void screens_on_reload(void) {
     home_on_reload();
 }
 
-void app_reload(void) {
+/* ---- fast existence checks for store_migrate: one readdir per folder instead of one
+   stat per game (stat on the 3DS SD card costs several ms each) ---- */
+typedef struct { char dir[200]; char **names; int n; } DirList;
+#define DIR_CACHE_MAX 32
+static DirList dcache[DIR_CACHE_MAX];
+static int n_dcache = 0;
+
+static int cmp_name_ci(const void *a, const void *b) {
+    return strcasecmp(*(char *const *)a, *(char *const *)b);
+}
+
+static DirList *dir_list(const char *dir) {
+    for (int i = 0; i < n_dcache; i++)
+        if (strcmp(dcache[i].dir, dir) == 0) return &dcache[i];
+    if (n_dcache >= DIR_CACHE_MAX) return NULL;
+    DirList *d = &dcache[n_dcache++];
+    memset(d, 0, sizeof *d);
+    snprintf(d->dir, sizeof d->dir, "%s", dir);
+    DIR *dp = opendir(dir);
+    if (!dp) return d; /* missing folder: nothing in it */
+    int cap = 0;
+    struct dirent *e;
+    while ((e = readdir(dp))) {
+        if (e->d_name[0] == '.') continue;
+        if (d->n == cap) {
+            int nc = cap ? cap * 2 : 64;
+            char **nn = realloc(d->names, sizeof(char *) * nc);
+            if (!nn) break;
+            d->names = nn;
+            cap = nc;
+        }
+        d->names[d->n] = strdup(e->d_name);
+        if (d->names[d->n]) d->n++;
+    }
+    closedir(dp);
+    if (d->n > 1) qsort(d->names, d->n, sizeof(char *), cmp_name_ci);
+    return d;
+}
+
+static void dir_cache_free(void) {
+    for (int i = 0; i < n_dcache; i++) {
+        for (int k = 0; k < dcache[i].n; k++) free(dcache[i].names[k]);
+        free(dcache[i].names);
+    }
+    n_dcache = 0;
+}
+
+/* FAT is case-insensitive, so names compare case-insensitively (like stat would) */
+static bool cached_exists(const char *path) {
+    const char *slash = strrchr(path, '/');
+    if (!slash || (size_t)(slash - path) >= sizeof dcache[0].dir) return app_file_exists(path);
+    char dir[200];
+    snprintf(dir, sizeof dir, "%.*s", (int)(slash - path), path);
+    DirList *d = dir_list(dir);
+    if (!d) return app_file_exists(path);
+    const char *name = slash + 1;
+    return d->n > 0 && bsearch(&name, d->names, d->n, sizeof(char *), cmp_name_ci) != NULL;
+}
+
+static bool migrated = false; /* store_migrate runs once per session */
+
+void app_reload(bool migrate) {
+    u64 t_all = osGetTime(), t0;
     char cat_url[400], src_url[400];
     get_urls(cat_url, sizeof cat_url, src_url, sizeof src_url);
     app_mkdirs(SOURCES_DIR);
@@ -255,30 +319,61 @@ void app_reload(void) {
     app.n_approved = load_approved(app.approved, cat_url, src_url[0] != 0);
     app.n_sources = sources_active(app.approved, app.n_approved, &app.store, app.sources, MAX_SOURCES);
 
+    /* sources[0] is always the official one; if its cache is missing, bad or empty, the
+       catalog bundled in romfs takes its place. Loaded first, so official games come first. */
+    t0 = osGetTime();
     catalog_free(&app.cat);
-    sources_load_all(&app.cat, app.sources, app.n_sources, SOURCES_DIR);
-    /* sources[0] is always the official one; if its cache is missing or bad, use the
-       catalog bundled in romfs */
-    bool have_official = false;
-    for (int i = 0; i < app.cat.count && !have_official; i++) have_official = app.cat.games[i].src == 0;
-    if (!have_official) catalog_append_file(&app.cat, ROMFS_CATALOG, 0, "official", true);
+    if (catalog_append_file(&app.cat, OFFICIAL_CACHE, 0, "official", true) <= 0)
+        catalog_append_file(&app.cat, ROMFS_CATALOG, 0, "official", true);
+    TIMING_LOG("load official", t0);
+    t0 = osGetTime();
+    /* the other sources: same as sources_load_all, keeping src = index into app.sources */
+    for (int i = 1; i < app.n_sources; i++) {
+        char path[160];
+        snprintf(path, sizeof path, "%s/%.31s.json", SOURCES_DIR, app.sources[i].id);
+        catalog_append_file(&app.cat, path, i, app.sources[i].id, app.sources[i].official);
+    }
+    TIMING_LOG("load other sources", t0);
 
-    char date[16];
-    today(date);
-    if (store_migrate(&app.store, &app.cat, app_file_exists, date) > 0) store_save_installed(&app.store);
+    if (migrate && !migrated) {
+        migrated = true;
+        t0 = osGetTime();
+        char date[16];
+        today(date);
+        int added = store_migrate(&app.store, &app.cat, cached_exists, date);
+        dir_cache_free();
+        if (added > 0) store_save_installed(&app.store);
+        TIMING_LOG("store_migrate", t0);
+    }
 
     app.details_game = -1;
     app.rows_dirty = true;
+    t0 = osGetTime();
     screens_on_reload();
+    TIMING_LOG("screens_on_reload", t0);
+    TIMING_LOG("app_reload total", t_all);
 }
 
 bool app_update_rows(void) {
     if (!app.rows_dirty) return false;
+    u64 t0 = osGetTime();
     feed_free_rows(app.rows, app.n_rows);
     app.n_rows = feed_build_home(&app.cat, &app.store, app.rows, MAX_ROWS);
     app.rows_dirty = false;
+    TIMING_LOG("feed rebuild", t0);
     return true;
 }
+
+#ifdef RB_TIMING
+void app_timing_log(const char *what, u64 t0) {
+    static FILE *f = NULL;
+    static bool opened = false;
+    if (!opened) { opened = true; f = fopen(APP_DIR "/timing.txt", "w"); } /* new file each launch */
+    if (!f) return;
+    fprintf(f, "%-22s %6llu ms  (games %d)\n", what, (unsigned long long)(osGetTime() - t0), app.cat.count);
+    fflush(f);
+}
+#endif
 
 /* ------------------------------------------------------------ drawing */
 
@@ -479,11 +574,15 @@ static NetResult fetch_source(const Source *s, int i, int n, char *err, size_t e
     snprintf(path, sizeof path, "%s/%.31s.json", SOURCES_DIR, s->id);
     snprintf(tmp, sizeof tmp, "%s.tmp", path);
     snprintf(title, sizeof title, "%.63s (%d of %d)", s->name, i + 1, n);
+    u64 td = osGetTime();
     NetResult r = run_download(s->url, tmp, "Updating game list", title, err, errlen);
+    TIMING_LOG("download source", td);
     if (r != NET_OK) { remove(tmp); return r; }
     Catalog scratch;
     memset(&scratch, 0, sizeof scratch);
+    u64 t0 = osGetTime();
     int added = catalog_append_file(&scratch, tmp, i, s->id, s->official);
+    TIMING_LOG("validate parse", t0);
     catalog_free(&scratch);
     if (added <= 0) {
         remove(tmp);
@@ -499,6 +598,7 @@ static NetResult fetch_source(const Source *s, int i, int n, char *err, size_t e
 
 void app_refresh_catalogs(void) {
     static Source approved[MAX_SOURCES], active[MAX_SOURCES]; /* app.sources stays in use while drawing */
+    u64 t_ref = osGetTime();
     char cat_url[400], src_url[400], err[128] = "", first_err[128] = "";
     get_urls(cat_url, sizeof cat_url, src_url, sizeof src_url);
     app_mkdirs(SOURCES_DIR);
@@ -539,7 +639,8 @@ void app_refresh_catalogs(void) {
         }
     }
 
-    app_reload();
+    app_reload(true); /* migrate once, after the fresh catalogs are in */
+    TIMING_LOG("refresh total", t_ref);
     char cnt[16];
     app_fmt_count(app.cat.count, cnt, sizeof cnt);
     if (cancelled) app_status(COL_WARN, "Update cancelled");

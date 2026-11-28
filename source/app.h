@@ -32,8 +32,17 @@ extern App app;
 
 /* modal: fetch sources.json + every active source into APP_DIR/sources/, then reload */
 void app_refresh_catalogs(void);
-/* approved list from cache + sources_load_all + romfs fallback + store_migrate + rows_dirty */
-void app_reload(void);
+/* approved list from cache + load every cached source (romfs if official is missing)
+   + store_migrate + rows_dirty */
+void app_reload(bool migrate);    /* migrate: run store_migrate (only the first time per session) */
+
+/* build with CFLAGS_EXTRA=-DRB_TIMING to log phase times to APP_DIR/timing.txt */
+#ifdef RB_TIMING
+void app_timing_log(const char *what, u64 t0);
+#define TIMING_LOG(what, t0) app_timing_log((what), (t0))
+#else
+#define TIMING_LOG(what, t0) ((void)(t0))
+#endif
 void app_status(u32 col, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void app_status_clear(void);
 bool app_status_visible(void);   /* a status message or the queue line is showing */
