@@ -1,0 +1,6 @@
+{"updated":"2026-11-01",
+ "app":{"version":"2.0.0","cia":"https://x/c.cia","3dsx":"https://x/r.3dsx","notes":"n"},
+ "games":[
+  {"id":"star-hopper","t":"Star Hopper","d":"Acme Dev","s":"gb","k":"game","l":"CC0","y":"2025","x":"A made-up test game.","u":"https://x/star.gb","f":"star.gb","i":"https://x/star.png","a":"2026-11-01","ft":1},
+  {"id":"moon-maze","t":"Moon Maze","d":"Acme Dev","s":"nes","k":"game","l":"MIT","y":"2024","x":"Another made-up game.","u":"https://x/moon.nes","f":"moon.nes"}
+ ]}

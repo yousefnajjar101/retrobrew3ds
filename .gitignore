@@ -6,3 +6,5 @@ build/
 *.map
 __pycache__/
 REDDIT_POST_DRAFT.md
+.superpowers/
+tests/build/

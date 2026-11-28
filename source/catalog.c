@@ -1,6 +1,7 @@
 #include "catalog.h"
 #include "cJSON.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,19 +9,19 @@
 /* Everything the 3DS / New 3DS can emulate well. Systems with no games in
    the catalog are hidden from the menu automatically. */
 const SystemInfo SYSTEMS[] = {
-    { "gb",   "Game Boy",               "mGBA / RetroArch Gambatte" },
-    { "gbc",  "Game Boy Color",         "mGBA / RetroArch Gambatte" },
-    { "gba",  "Game Boy Advance",       "mGBA / open_agb_firm" },
-    { "nes",  "NES",                    "RetroArch FCEUmm / QuickNES" },
-    { "snes", "Super Nintendo",         "RetroArch Snes9x 2005 (New 3DS best)" },
-    { "md",   "Sega Genesis",           "RetroArch PicoDrive" },
-    { "sms",  "Sega Master System",     "RetroArch PicoDrive / Genesis Plus GX" },
-    { "gg",   "Sega Game Gear",         "RetroArch Genesis Plus GX" },
-    { "pce",  "PC Engine / TG-16",      "RetroArch Beetle PCE Fast" },
-    { "ngp",  "Neo Geo Pocket",         "RetroArch Beetle NeoPop" },
-    { "ws",   "WonderSwan",             "RetroArch Beetle Cygne" },
-    { "a26",  "Atari 2600",             "RetroArch Stella 2014" },
-    { "lynx", "Atari Lynx",             "RetroArch Handy" },
+    { "gb",   "Game Boy",               "mGBA / RetroArch Gambatte",                 ".gb .gbc" },
+    { "gbc",  "Game Boy Color",         "mGBA / RetroArch Gambatte",                 ".gbc .gb" },
+    { "gba",  "Game Boy Advance",       "mGBA / open_agb_firm",                      ".gba" },
+    { "nes",  "NES",                    "RetroArch FCEUmm / QuickNES",               ".nes" },
+    { "snes", "Super Nintendo",         "RetroArch Snes9x 2005 (New 3DS best)",      ".sfc .smc" },
+    { "md",   "Sega Genesis",           "RetroArch PicoDrive",                       ".md .bin .gen" },
+    { "sms",  "Sega Master System",     "RetroArch PicoDrive / Genesis Plus GX",     ".sms" },
+    { "gg",   "Sega Game Gear",         "RetroArch Genesis Plus GX",                 ".gg" },
+    { "pce",  "PC Engine / TG-16",      "RetroArch Beetle PCE Fast",                 ".pce" },
+    { "ngp",  "Neo Geo Pocket",         "RetroArch Beetle NeoPop",                   ".ngp .ngc" },
+    { "ws",   "WonderSwan",             "RetroArch Beetle Cygne",                    ".ws .wsc" },
+    { "a26",  "Atari 2600",             "RetroArch Stella 2014",                     ".a26 .bin" },
+    { "lynx", "Atari Lynx",             "RetroArch Handy",                           ".lnx" },
 };
 const int SYSTEM_COUNT = sizeof(SYSTEMS) / sizeof(SYSTEMS[0]);
 
@@ -30,19 +31,40 @@ const SystemInfo *system_find(const char *id) {
     return NULL;
 }
 
-static char *dup_str(const cJSON *o, const char *key) {
-    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, key);
-    const char *s = cJSON_IsString(v) && v->valuestring ? v->valuestring : "";
-    return strdup(s);
+#define UNTRUSTED_MAX_BYTES (8L * 1024 * 1024)
+#define TRUSTED_MAX_BYTES   (16L * 1024 * 1024)
+#define UNTRUSTED_MAX_GAMES 5000
+
+static char *dup_n(const char *s, size_t n) {
+    char *p = (char *)malloc(n + 1);
+    if (!p) return NULL;
+    memcpy(p, s, n);
+    p[n] = 0;
+    return p;
 }
 
-static char *read_file(const char *path) {
+/* Copy a JSON string field, cut to at most cap bytes on a UTF-8 boundary
+   (cap 0 = no cap). *absurd is set when the source is longer than 4x the cap;
+   untrusted entries like that are rejected instead of truncated. */
+static char *dup_cap(const cJSON *o, const char *key, size_t cap, bool *absurd) {
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, key);
+    const char *s = cJSON_IsString(v) && v->valuestring ? v->valuestring : "";
+    size_t n = strlen(s);
+    if (cap && n > cap) {
+        if (absurd && n > cap * 4) *absurd = true;
+        n = cap;
+        while (n > 0 && ((unsigned char)s[n] & 0xC0) == 0x80) n--;
+    }
+    return dup_n(s, n);
+}
+
+static char *read_file(const char *path, long max_bytes) {
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
     fseek(f, 0, SEEK_END);
     long n = ftell(f);
     fseek(f, 0, SEEK_SET);
-    if (n <= 0 || n > 16 * 1024 * 1024) { fclose(f); return NULL; }
+    if (n <= 0 || n > max_bytes) { fclose(f); return NULL; }
     char *buf = (char *)malloc((size_t)n + 1);
     if (!buf) { fclose(f); return NULL; }
     size_t got = fread(buf, 1, (size_t)n, f);
@@ -51,57 +73,144 @@ static char *read_file(const char *path) {
     return buf;
 }
 
-bool catalog_load(Catalog *c, const char *path) {
-    memset(c, 0, sizeof *c);
-    char *text = read_file(path);
-    if (!text) return false;
+bool catalog_safe_filename(const char *file, const char *sys) {
+    if (!file || !file[0]) return false;
+    const SystemInfo *si = system_find(sys ? sys : "");
+    if (!si) return false;
+    for (const char *p = file; *p; p++) {
+        unsigned char ch = (unsigned char)*p;
+        if (!(isalnum(ch) || ch == '.' || ch == '_' || ch == '-') || ch > 127) return false;
+    }
+    if (strstr(file, "..")) return false;
+    const char *dot = strrchr(file, '.');
+    if (!dot || dot == file) return false;
+    size_t el = strlen(dot);
+    const char *p = si->exts;
+    while (*p) {
+        while (*p == ' ') p++;
+        const char *q = p;
+        while (*q && *q != ' ') q++;
+        if ((size_t)(q - p) == el) {
+            size_t i = 0;
+            while (i < el && tolower((unsigned char)dot[i]) == p[i]) i++;
+            if (i == el) return true;
+        }
+        p = q;
+    }
+    return false;
+}
+
+static void free_game(Game *g) {
+    free(g->id); free(g->title); free(g->dev); free(g->sys); free(g->kind);
+    free(g->license); free(g->date); free(g->desc); free(g->url); free(g->file);
+    free(g->art); free(g->added);
+    memset(g, 0, sizeof *g);
+}
+
+static bool has_http(const char *u) {
+    return strncmp(u, "http://", 7) == 0 || strncmp(u, "https://", 8) == 0;
+}
+
+/* Fills *o from JSON; returns false (with *o freed) if the entry must be skipped. */
+static bool make_game(Game *o, const cJSON *g, int src, const char *src_id, bool trusted) {
+    memset(o, 0, sizeof *o);
+    bool absurd = false;
+    /* caps only apply to untrusted sources, except the 60-byte title */
+    o->sys     = dup_cap(g, "s", 0, NULL);
+    o->url     = dup_cap(g, "u", trusted ? 0 : 500, &absurd);
+    o->file    = dup_cap(g, "f", trusted ? 0 : 64, &absurd);
+    o->title   = dup_cap(g, "t", 60, &absurd);
+    o->dev     = dup_cap(g, "d", trusted ? 0 : 48, &absurd);
+    o->license = dup_cap(g, "l", trusted ? 0 : 24, &absurd);
+    o->desc    = dup_cap(g, "x", trusted ? 0 : 280, &absurd);
+    o->art     = dup_cap(g, "i", trusted ? 0 : 500, &absurd);
+    o->kind    = dup_cap(g, "k", 0, NULL);
+    o->date    = dup_cap(g, "y", 0, NULL);
+    o->added   = dup_cap(g, "a", 0, NULL);
+
+    const cJSON *idv = cJSON_GetObjectItemCaseSensitive(g, "id");
+    const char *ids = cJSON_IsString(idv) && idv->valuestring ? idv->valuestring : "";
+    size_t idl = strlen(ids);
+    if (!trusted && idl > 64) absurd = true;
+    size_t pl = (trusted || !src_id) ? 0 : strlen(src_id) + 1;
+    o->id = (char *)malloc(pl + idl + 1);
+    if (o->id) {
+        if (pl) snprintf(o->id, pl + idl + 1, "%s/%s", src_id, ids);
+        else memcpy(o->id, ids, idl + 1);
+    }
+    o->src = src;
+
+    bool ok = o->id && o->sys && o->url && o->file && o->title && o->dev && o->license &&
+              o->desc && o->art && o->kind && o->date && o->added &&
+              system_find(o->sys) && o->url[0] && o->file[0];
+    if (ok && trusted) {
+        ok = !strchr(o->file, '/') && !strstr(o->file, "..");
+        const cJSON *ft = cJSON_GetObjectItemCaseSensitive(g, "ft");
+        o->featured = cJSON_IsNumber(ft) && ft->valueint == 1;
+    } else if (ok) {
+        ok = !absurd && idl > 0 && has_http(o->url) && catalog_safe_filename(o->file, o->sys) &&
+             (!o->art[0] || has_http(o->art));
+    }
+    if (!ok) free_game(o);
+    return ok;
+}
+
+static void read_app(Catalog *c, const cJSON *root) {
+    const cJSON *a = cJSON_GetObjectItemCaseSensitive(root, "app");
+    if (!cJSON_IsObject(a)) return;
+    const cJSON *v = cJSON_GetObjectItemCaseSensitive(a, "version");
+    if (!cJSON_IsString(v) || !v->valuestring[0]) return;
+    AppInfo *ai = &c->app;
+    memset(ai, 0, sizeof *ai);
+    snprintf(ai->version, sizeof ai->version, "%s", v->valuestring);
+    const cJSON *x = cJSON_GetObjectItemCaseSensitive(a, "cia");
+    if (cJSON_IsString(x)) snprintf(ai->cia, sizeof ai->cia, "%s", x->valuestring);
+    x = cJSON_GetObjectItemCaseSensitive(a, "3dsx");
+    if (cJSON_IsString(x)) snprintf(ai->tdsx, sizeof ai->tdsx, "%s", x->valuestring);
+    x = cJSON_GetObjectItemCaseSensitive(a, "notes");
+    if (cJSON_IsString(x)) snprintf(ai->notes, sizeof ai->notes, "%s", x->valuestring);
+    ai->present = true;
+}
+
+int catalog_append_file(Catalog *c, const char *path, int src, const char *src_id, bool trusted) {
+    char *text = read_file(path, trusted ? TRUSTED_MAX_BYTES : UNTRUSTED_MAX_BYTES);
+    if (!text) return -1;
     cJSON *root = cJSON_Parse(text);
     free(text);
-    if (!root) return false;
-
+    if (!root) return -1;
     const cJSON *games = cJSON_GetObjectItemCaseSensitive(root, "games");
-    const cJSON *upd = cJSON_GetObjectItemCaseSensitive(root, "updated");
-    if (cJSON_IsString(upd))
-        snprintf(c->updated, sizeof c->updated, "%s", upd->valuestring);
+    if (!cJSON_IsArray(games)) { cJSON_Delete(root); return -1; }
 
-    int n = cJSON_IsArray(games) ? cJSON_GetArraySize(games) : 0;
-    if (n <= 0) { cJSON_Delete(root); return false; }
-    c->games = (Game *)calloc((size_t)n, sizeof(Game));
-    if (!c->games) { cJSON_Delete(root); return false; }
-
-    const cJSON *g;
-    cJSON_ArrayForEach(g, games) {
-        Game *o = &c->games[c->count];
-        o->sys = dup_str(g, "s");
-        o->url = dup_str(g, "u");
-        o->file = dup_str(g, "f");
-        /* skip entries we can't place or download, and unsafe file names */
-        if (!system_find(o->sys) || !o->url[0] || !o->file[0] ||
-            strchr(o->file, '/') || strstr(o->file, "..")) {
-            free(o->sys); free(o->url); free(o->file);
-            continue;
+    int n = cJSON_GetArraySize(games);
+    if (!trusted && n > UNTRUSTED_MAX_GAMES) n = UNTRUSTED_MAX_GAMES;
+    int added = 0;
+    if (n > 0) {
+        Game *ng = (Game *)realloc(c->games, (size_t)(c->count + n) * sizeof(Game));
+        if (!ng) { cJSON_Delete(root); return -1; }
+        c->games = ng;
+        const cJSON *g;
+        int seen = 0;
+        cJSON_ArrayForEach(g, games) {
+            if (seen++ >= n) break;
+            if (make_game(&c->games[c->count], g, src, src_id, trusted)) { c->count++; added++; }
         }
-        o->id = dup_str(g, "id");
-        o->title = dup_str(g, "t");
-        o->dev = dup_str(g, "d");
-        o->kind = dup_str(g, "k");
-        o->license = dup_str(g, "l");
-        o->date = dup_str(g, "y");
-        o->desc = dup_str(g, "x");
-        o->art = dup_str(g, "i");
-        c->count++;
+    }
+    if (trusted) {
+        const cJSON *upd = cJSON_GetObjectItemCaseSensitive(root, "updated");
+        if (cJSON_IsString(upd)) snprintf(c->updated, sizeof c->updated, "%s", upd->valuestring);
+        read_app(c, root);
     }
     cJSON_Delete(root);
-    return c->count > 0;
+    return added;
+}
+
+bool catalog_load(Catalog *c, const char *path) {
+    catalog_free(c);
+    return catalog_append_file(c, path, 0, "", true) > 0;
 }
 
 void catalog_free(Catalog *c) {
-    for (int i = 0; i < c->count; i++) {
-        Game *g = &c->games[i];
-        free(g->id); free(g->title); free(g->dev); free(g->sys); free(g->kind);
-        free(g->license); free(g->date); free(g->desc); free(g->url); free(g->file);
-        free(g->art);
-    }
+    for (int i = 0; i < c->count; i++) free_game(&c->games[i]);
     free(c->games);
     memset(c, 0, sizeof *c);
 }

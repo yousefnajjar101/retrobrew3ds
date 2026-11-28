@@ -1,0 +1,19 @@
+# Host tests for the pure-C modules. Run inside the devkitARM image (needs gcc).
+CC      ?= gcc
+CFLAGS  := -std=c11 -Wall -Werror -g -fsanitize=address,undefined -I../source
+SRCS    := $(wildcard test_*.c)
+BINS    := $(SRCS:%.c=build/%)
+
+# pure modules each test links (all tests so far need catalog + cJSON)
+MODS    := ../source/catalog.c ../source/cJSON.c
+
+.PHONY: test clean
+test: $(BINS)
+	@set -e; for b in $(BINS); do ./$$b; done
+
+build/%: %.c t.h $(MODS) ../source/catalog.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) -o $@ $< $(MODS)
+
+clean:
+	rm -rf build
