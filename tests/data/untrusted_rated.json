@@ -1,0 +1,25 @@
+{
+ "games": [
+  {
+   "id": "u1",
+   "t": "u1",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/u1.gb",
+   "f": "u1.gb",
+   "r": 5,
+   "rc": 999,
+   "g": [
+    "action",
+    "adventure",
+    "arcade",
+    "platformer",
+    "puzzle"
+   ]
+  }
+ ]
+}

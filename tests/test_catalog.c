@@ -2,6 +2,12 @@
 #include "catalog.h"
 #include <string.h>
 
+static const Game *find(const Catalog *c, const char *id) {
+    for (int i = 0; i < c->count; i++)
+        if (strcmp(c->games[i].id, id) == 0) return &c->games[i];
+    return NULL;
+}
+
 static void test_official_reads_new_fields(void) {
     Catalog c = {0};
     CHECK(catalog_load(&c, "data/official.json"));
@@ -171,6 +177,42 @@ static void test_url_scheme(void) {
     CHECK(!catalog_url_scheme(d) && !catalog_url_scheme(e));
 }
 
+static void test_rating_parse(void) {
+    Catalog c = {0};
+    CHECK(catalog_load(&c, "data/rated.json"));
+    const Game *a = find(&c, "rated-a");       /* "r":4.7,"rc":23,"g":["rpg","adventure","zzz"] */
+    CHECK(a->rating > 4.69f && a->rating < 4.71f && a->rating_count == 23 && game_is_rated(a));
+    CHECK(a->genres == ((1u << genre_find("rpg")) | (1u << genre_find("adventure"))));
+    const Game *b = find(&c, "few-votes");     /* "r":5,"rc":2 */
+    CHECK(!game_is_rated(b) && b->rating_count == 2);
+    const Game *n = find(&c, "no-rating");     /* no r/rc/g */
+    CHECK(n->rating < 0 && n->rating_count == 0 && n->genres == 0);
+    CHECK(genre_find("music") == GENRE_COUNT - 1 && genre_find("zzz") == -1 && genre_find(NULL) == -1);
+    CHECK(strcmp(GENRE_NAMES[genre_find("rpg")], "RPG") == 0);
+    catalog_free(&c);
+}
+
+static void test_rating_bad_values(void) {
+    Catalog c = {0};
+    CHECK(catalog_load(&c, "data/rated.json"));
+    CHECK(find(&c, "bad-str")->rating < 0);
+    CHECK(find(&c, "bad-big")->rating < 0);
+    CHECK(find(&c, "bad-neg")->rating < 0);
+    CHECK(find(&c, "frac-rc")->rating < 0 && find(&c, "frac-rc")->rating_count == 0);
+    CHECK(find(&c, "only-r")->rating < 0);
+    CHECK(find(&c, "bad-g1")->genres == 0 && find(&c, "bad-g2")->genres == 0);
+    CHECK(c.count == 10); /* bad values never drop a game */
+    catalog_free(&c);
+}
+
+static void test_untrusted_ratings_ignored(void) {
+    Catalog c = {0};
+    CHECK(catalog_append_file(&c, "data/untrusted_rated.json", 1, "cus", false) == 1);
+    CHECK(c.games[0].rating < 0 && c.games[0].rating_count == 0);
+    CHECK(__builtin_popcount(c.games[0].genres) == 4 && !(c.games[0].genres & (1u << genre_find("puzzle"))));
+    catalog_free(&c);
+}
+
 int main(void) {
     RUN(test_official_reads_new_fields);
     RUN(test_untrusted_ignores_ft_and_app);
@@ -185,5 +227,8 @@ int main(void) {
     RUN(test_custom_ok_fixture);
     RUN(test_untrusted_dates_dups_scheme);
     RUN(test_url_scheme);
+    RUN(test_rating_parse);
+    RUN(test_rating_bad_values);
+    RUN(test_untrusted_ratings_ignored);
     T_MAIN_END("test_catalog");
 }

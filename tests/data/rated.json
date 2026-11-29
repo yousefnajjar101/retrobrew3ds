@@ -1,0 +1,147 @@
+{
+ "games": [
+  {
+   "id": "rated-a",
+   "t": "rated-a",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/rated-a.gb",
+   "f": "rated-a.gb",
+   "r": 4.7,
+   "rc": 23,
+   "g": [
+    "rpg",
+    "adventure",
+    "zzz"
+   ]
+  },
+  {
+   "id": "few-votes",
+   "t": "few-votes",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/few-votes.gb",
+   "f": "few-votes.gb",
+   "r": 5,
+   "rc": 2
+  },
+  {
+   "id": "no-rating",
+   "t": "no-rating",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/no-rating.gb",
+   "f": "no-rating.gb"
+  },
+  {
+   "id": "bad-str",
+   "t": "bad-str",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/bad-str.gb",
+   "f": "bad-str.gb",
+   "r": "4.7",
+   "rc": 9
+  },
+  {
+   "id": "bad-big",
+   "t": "bad-big",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/bad-big.gb",
+   "f": "bad-big.gb",
+   "r": 7,
+   "rc": 9
+  },
+  {
+   "id": "bad-neg",
+   "t": "bad-neg",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/bad-neg.gb",
+   "f": "bad-neg.gb",
+   "r": 4,
+   "rc": -2
+  },
+  {
+   "id": "bad-g1",
+   "t": "bad-g1",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/bad-g1.gb",
+   "f": "bad-g1.gb",
+   "g": "rpg"
+  },
+  {
+   "id": "bad-g2",
+   "t": "bad-g2",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/bad-g2.gb",
+   "f": "bad-g2.gb",
+   "g": [
+    1,
+    "zzz"
+   ]
+  },
+  {
+   "id": "frac-rc",
+   "t": "frac-rc",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/frac-rc.gb",
+   "f": "frac-rc.gb",
+   "r": 4,
+   "rc": 2.5
+  },
+  {
+   "id": "only-r",
+   "t": "only-r",
+   "d": "D",
+   "s": "gb",
+   "k": "game",
+   "l": "CC0",
+   "y": "2025",
+   "x": "x",
+   "u": "https://x/only-r.gb",
+   "f": "only-r.gb",
+   "r": 4
+  }
+ ]
+}

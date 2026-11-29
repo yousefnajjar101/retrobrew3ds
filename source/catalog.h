@@ -1,11 +1,15 @@
 #pragma once
 #include <stdbool.h>
+#include <stdint.h>
 
 typedef struct {
     char *id, *title, *dev, *sys, *kind, *license, *date, *desc, *url, *file, *art;
     char *added;   /* "a", "" if none */
     bool featured; /* "ft"==1, trusted sources only */
     int src;       /* index into the app's source list */
+    float rating;       /* itch.io average 0-5, -1 if none (never an enum: ARM enums are 1 byte) */
+    int rating_count;   /* number of ratings, 0 if none */
+    uint16_t genres;    /* bit i set = GENRE_IDS[i] */
 } Game;
 
 typedef struct {
@@ -19,6 +23,15 @@ typedef struct {
     char updated[16];
     AppInfo app;
 } Catalog;
+
+/* Fixed genre list (same order = bit order in Game.genres). */
+#define GENRE_COUNT 11
+extern const char *const GENRE_IDS[GENRE_COUNT];
+extern const char *const GENRE_NAMES[GENRE_COUNT];
+int genre_find(const char *id); /* index, or -1 */
+
+#define RATED_MIN 5
+bool game_is_rated(const Game *g); /* rating >= 0 and rating_count >= RATED_MIN */
 
 /* Display info for every system the app knows about. */
 typedef struct {

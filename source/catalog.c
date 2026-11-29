@@ -2,6 +2,8 @@
 #include "cJSON.h"
 
 #include <ctype.h>
+#include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -33,9 +35,30 @@ const SystemInfo *system_find(const char *id) {
     return NULL;
 }
 
+const char *const GENRE_IDS[GENRE_COUNT] = {
+    "action", "adventure", "arcade", "platformer", "puzzle", "rpg",
+    "shooter", "racing", "sports", "strategy", "music",
+};
+const char *const GENRE_NAMES[GENRE_COUNT] = {
+    "Action", "Adventure", "Arcade", "Platformer", "Puzzle", "RPG",
+    "Shooter", "Racing", "Sports", "Strategy", "Music",
+};
+
+int genre_find(const char *id) {
+    if (!id) return -1;
+    for (int i = 0; i < GENRE_COUNT; i++)
+        if (strcmp(GENRE_IDS[i], id) == 0) return i;
+    return -1;
+}
+
+bool game_is_rated(const Game *g) {
+    return g->rating >= 0 && g->rating_count >= RATED_MIN;
+}
+
 #define UNTRUSTED_MAX_BYTES (8L * 1024 * 1024)
 #define TRUSTED_MAX_BYTES   (16L * 1024 * 1024)
 #define UNTRUSTED_MAX_GAMES 5000
+#define UNTRUSTED_MAX_GENRES 4
 
 static char *dup_n(const char *s, size_t n) {
     char *p = (char *)malloc(n + 1);
@@ -152,9 +175,38 @@ static bool blank(char **field) {
     return true;
 }
 
+/* "r" (0-5) and "rc" (integer >= 0) are taken only as a pair; anything else = no rating */
+static void parse_rating(Game *o, const cJSON *g) {
+    const cJSON *r = cJSON_GetObjectItemCaseSensitive(g, "r");
+    const cJSON *rc = cJSON_GetObjectItemCaseSensitive(g, "rc");
+    if (!cJSON_IsNumber(r) || !cJSON_IsNumber(rc)) return;
+    double rv = r->valuedouble, cv = rc->valuedouble;
+    if (!isfinite(rv) || rv < 0 || rv > 5) return;
+    if (!isfinite(cv) || cv < 0 || cv > INT_MAX || cv != (double)(int)cv) return;
+    o->rating = (float)rv;
+    o->rating_count = (int)cv;
+}
+
+/* "g": strings from the fixed list become bits; unknown / non-string entries are ignored.
+   max_keep > 0 keeps only the first that many valid genres. */
+static void parse_genres(Game *o, const cJSON *g, int max_keep) {
+    const cJSON *arr = cJSON_GetObjectItemCaseSensitive(g, "g");
+    if (!cJSON_IsArray(arr)) return;
+    int kept = 0;
+    const cJSON *e;
+    cJSON_ArrayForEach(e, arr) {
+        if (!cJSON_IsString(e) || !e->valuestring) continue;
+        int i = genre_find(e->valuestring);
+        if (i < 0 || (o->genres & (1u << i))) continue;
+        o->genres = (uint16_t)(o->genres | (1u << i));
+        if (max_keep > 0 && ++kept >= max_keep) break;
+    }
+}
+
 /* Fills *o from JSON; returns false (with *o freed) if the entry must be skipped. */
 static bool make_game(Game *o, const cJSON *g, int src, const char *src_id, bool trusted) {
     memset(o, 0, sizeof *o);
+    o->rating = -1.0f;
     bool absurd = false;
     /* caps only apply to untrusted sources, except the 60-byte title */
     o->sys     = dup_cap(g, "s", 0, NULL);
@@ -182,6 +234,8 @@ static bool make_game(Game *o, const cJSON *g, int src, const char *src_id, bool
         else memcpy(o->id, ids, idl + 1);
     }
     o->src = src;
+    if (trusted) parse_rating(o, g);
+    parse_genres(o, g, trusted ? 0 : UNTRUSTED_MAX_GENRES);
 
     bool ok = o->id && o->sys && o->url && o->file && o->title && o->dev && o->license &&
               o->desc && o->art && o->kind && o->date && o->added &&
