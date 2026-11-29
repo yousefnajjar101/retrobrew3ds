@@ -100,6 +100,93 @@ class Build(unittest.TestCase):
             for k in "id t d s k l y x u f".split():
                 self.assertIn(k, g)
             self.assertIn("a", g)
+            self.assertFalse(any(k.startswith("_") for k in g))
+
+    def test_underscore_keys_stripped_in_build_output(self):
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=["Puzzle"])]
+        out, _ = bc.build_output(games, {}, None, "2026-11-27")
+        self.assertFalse(any(k.startswith("_") for k in out["games"][0]))
+        self.assertEqual(out["games"][0]["g"], ["puzzle"])
+
+    def test_shipped_catalog_keys(self):
+        with open(os.path.join(ROOT, "catalog", "catalog.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        for g in data["games"]:
+            for k in "id t d s k l y x u f a".split():
+                self.assertIn(k, g)
+            self.assertFalse(any(k.startswith("_") for k in g))
+
+
+def _read(name):
+    with open(os.path.join(ROOT, "tests", "data", name), encoding="utf-8") as f:
+        return f.read()
+
+
+RATED_HTML_WITH_GB_UPLOAD = _read("itch_rated.html")
+PC_ONLY_HTML = _read("itch_pc_only.html")
+
+
+class Ratings(unittest.TestCase):
+    def test_rated_game_gets_r_rc_g(self):
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=["Puzzle", "event:x"])]
+        cache = {}
+        bc.fetch_ratings(games, cache, "2026-11-30", fetch=lambda u: RATED_HTML_WITH_GB_UPLOAD, robots=lambda u: True, delay=0)
+        bc.apply_ratings(games, cache)
+        self.assertEqual((games[0]["r"], games[0]["rc"]), (4.7, 23))
+        self.assertEqual(games[0]["g"], ["adventure", "puzzle", "rpg"])
+        self.assertFalse(any(k.startswith("_") for k in games[0]))
+
+    def test_pc_only_page_is_ignored(self):
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=[])]
+        cache = {"gb-a": {"r": 4.0, "rc": 50, "g": [], "checked": "2026-11-01", "misses": 0}}
+        stats = bc.fetch_ratings(games, cache, "2026-11-30", fetch=lambda u: PC_ONLY_HTML, robots=lambda u: True, delay=0)
+        bc.apply_ratings(games, cache)
+        self.assertNotIn("r", games[0]); self.assertEqual(stats["mismatch"], 1)
+
+    def test_failed_fetch_keeps_cached_values(self):
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=[])]
+        cache = {"gb-a": {"r": 4.2, "rc": 12, "g": ["rpg"], "checked": "2026-11-01", "misses": 0}}
+        stats = bc.fetch_ratings(games, cache, "2026-11-30", fetch=lambda u: None, robots=lambda u: True, delay=0)
+        bc.apply_ratings(games, cache)
+        self.assertEqual((games[0]["r"], games[0]["rc"], stats["failed"]), (4.2, 12, 1))
+        self.assertEqual(cache["gb-a"]["misses"], 1)
+
+    def test_robots_disallow_skips_fetch(self):
+        calls = []
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=[])]
+        bc.fetch_ratings(games, {}, "2026-11-30", fetch=lambda u: calls.append(u), robots=lambda u: False, delay=0)
+        self.assertEqual(calls, [])
+
+    def test_non_itch_website_not_fetched(self):
+        calls = []
+        games = [dict(FIX[0], _web="https://example.com/alpha", _tags=["RPG"])]
+        bc.fetch_ratings(games, {}, "2026-11-30", fetch=lambda u: calls.append(u), robots=lambda u: True, delay=0)
+        bc.apply_ratings(games, {})
+        self.assertEqual(calls, []); self.assertEqual(games[0]["g"], ["rpg"]); self.assertNotIn("r", games[0])
+
+    def test_rounding_and_bad_tags_and_bad_cache(self):
+        games = [dict(FIX[0], _tags=None), dict(FIX[1], _tags="rpg"), dict(FIX[2], _tags=["Puzzle", 5])]
+        cache = {"gb-a": {"r": 4.66, "rc": 9, "g": ["rpg"]}, "gb-b": {"r": "x", "rc": 9}, "gb-c": "junk"}
+        bc.apply_ratings(games, cache)
+        self.assertEqual((games[0]["r"], games[0]["g"]), (4.7, ["rpg"]))
+        self.assertNotIn("r", games[1]); self.assertNotIn("g", games[1])
+        self.assertEqual(games[2]["g"], ["puzzle"])
+
+    def test_clean_cache_drops_bad_entries(self):
+        c = bc.clean_cache({"a": {"r": 4, "rc": 3, "g": [], "misses": "x"}, "b": [], "c": {"misses": 1}, "d": 5})
+        self.assertEqual(set(c), {"c"})
+        self.assertEqual(bc.clean_cache([]), {})
+
+    def test_fetch_exception_counts_as_failure(self):
+        def boom(u): raise RuntimeError("x")
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=[])]
+        stats = bc.fetch_ratings(games, {}, "2026-11-30", fetch=boom, robots=lambda u: True, delay=0)
+        self.assertEqual(stats["failed"], 1)
+
+    def test_from_extra_carries_web_and_genres(self):
+        # extra entries without website/genres must simply not carry the keys' content
+        for e in bc.from_extra():
+            self.assertIn("_web", e); self.assertIn("_tags", e)
 
 
 def run_validator(*args):

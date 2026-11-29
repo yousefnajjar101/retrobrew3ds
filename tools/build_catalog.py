@@ -12,7 +12,8 @@ Usage:
   python3 tools/build_catalog.py               # writes catalog/catalog.json
   python3 tools/build_catalog.py --types game demo
 """
-import argparse, json, os, re, subprocess, sys, tempfile, datetime, urllib.parse
+import argparse, collections, importlib.util, json, os, re, subprocess, sys, tempfile, time
+import datetime, urllib.error, urllib.parse, urllib.request, urllib.robotparser
 
 REPOS = [
     # (git url, raw base, default platform if missing)
@@ -31,6 +32,17 @@ SYSTEMS = {
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+
+
+def _load_itch():
+    spec = importlib.util.spec_from_file_location("itch", os.path.join(HERE, "itch.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+itch = _load_itch()
+USER_AGENT = "retrobrew-catalog/1 (+https://github.com/yousefnajjar101/retrobrew3ds)"
 
 
 def sparse_clone(url, dest):
@@ -125,6 +137,8 @@ def from_repo(url, raw, default_platform, types, workdir):
             "x": clean(g.get("description") or ", ".join(g.get("tags") or []), 280),
             "u": f"{raw}/{urllib.parse.quote(slug)}/{urllib.parse.quote(fn)}",
             "f": slug + (".gbc" if fn.lower().endswith(".cgb") else os.path.splitext(fn)[1].lower()),
+            "_web": g.get("website"),   # temporary, used for ratings; stripped by apply_ratings
+            "_tags": g.get("tags"),
         }
         if shot:  # screenshot served from the same database as the ROM
             entry["i"] = f"{raw}/{urllib.parse.quote(slug)}/{urllib.parse.quote(shot)}"
@@ -149,6 +163,7 @@ def from_extra():
             "k": g.get("type", "game"), "l": clean(g["license_or_permission"], 24),
             "y": clean(g.get("date", ""), 10), "x": clean(g.get("description", ""), 280),
             "u": g["url"], "f": g["filename"],
+            "_web": g.get("website"), "_tags": g.get("genres"),
         }
         if g.get("image"):
             entry["i"] = g["image"]
@@ -196,11 +211,143 @@ EXCLUDE = {
 }
 
 
-def build_output(games, first_seen, app, today):
-    """Pure: games list (+ first_seen map + app info) -> (catalog dict, updated first_seen).
-    Games whose id is in EXCLUDE are dropped."""
+def _tag_list(tags):
+    """Hub tags may be missing/None/not a list; anything but a list of strings -> []."""
+    if not isinstance(tags, list):
+        return []
+    return [t for t in tags if isinstance(t, str)]
+
+
+def clean_cache(raw):
+    """Drop corrupt ratings-cache entries (non-dict entry, non-numeric misses...)."""
+    out = {}
+    if not isinstance(raw, dict):
+        return out
+    for k, e in raw.items():
+        if not isinstance(k, str) or not isinstance(e, dict):
+            continue
+        m = e.get("misses", 0)
+        if isinstance(m, bool) or not isinstance(m, int):
+            continue
+        out[k] = e
+    return out
+
+
+def _http_get(url):
+    """GET a page; http 200 with a text body -> str, anything else (incl. errors) -> None.
+    One retry, 15 s timeout. Never raises."""
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                if r.status != 200:
+                    return None
+                return r.read().decode("utf-8", errors="replace")
+        except Exception:
+            if attempt == 0:
+                time.sleep(1)
+    return None
+
+
+def make_robots_checker():
+    """robots(url) -> bool, one robots.txt fetch per host per run. Unreadable robots.txt = allow."""
+    parsers = {}
+
+    def allowed(url):
+        host = urllib.parse.urlsplit(url).netloc
+        if host not in parsers:
+            rp = urllib.robotparser.RobotFileParser()
+            try:
+                req = urllib.request.Request(f"https://{host}/robots.txt",
+                                             headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=15) as r:
+                    rp.parse(r.read().decode("utf-8", errors="replace").splitlines())
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 403):
+                    rp.disallow_all = True
+                else:
+                    rp.allow_all = True
+            except Exception:
+                rp.allow_all = True
+            parsers[host] = rp
+        try:
+            return parsers[host].can_fetch(USER_AGENT, url)
+        except Exception:
+            return True
+    return allowed
+
+
+UNMAPPED = collections.Counter()
+
+
+def fetch_ratings(games, cache, today, fetch=None, robots=None, delay=1.0):
+    """Refresh the ratings cache (in place) from itch.io pages. Returns summary counts."""
+    fetch = fetch or _http_get
+    robots = robots or make_robots_checker()
+    stats = {"fetched": 0, "failed": 0, "no_rating": 0, "mismatch": 0}
+    first = True
+    for g in games:
+        url = itch.itch_url(g.get("_web"))
+        if not url:
+            continue
+        try:
+            if not robots(url):
+                continue
+        except Exception:
+            pass
+        if not first and delay:
+            time.sleep(delay)
+        first = False
+        try:
+            body = fetch(url)
+        except Exception:
+            body = None
+        if not isinstance(body, str):
+            stats["failed"] += 1
+            itch.update_cache(cache, g["id"], None, today)
+            continue
+        page = itch.parse_page(body)
+        if not itch.fits_system(page["uploads"], g["s"]):
+            stats["mismatch"] += 1
+            cache.pop(g["id"], None)
+            continue
+        stats["fetched"] += 1
+        if page["r"] is None or page["rc"] is None:
+            stats["no_rating"] += 1
+        for t in page["genres"]:
+            low = t.strip().lower()
+            if low not in itch.GENRE_MAP and not low.startswith("event:"):
+                UNMAPPED[t] += 1
+        itch.update_cache(cache, g["id"],
+                          {"r": page["r"], "rc": page["rc"], "g": itch.map_genres(page["genres"])}, today)
+    return stats
+
+
+def apply_ratings(games, cache):
+    """Set r/rc/g from the cache and Hub tags; remove every temporary '_' key."""
+    cache = cache if isinstance(cache, dict) else {}
+    for g in games:
+        e = cache.get(g["id"])
+        e = e if isinstance(e, dict) else {}
+        r, rc = e.get("r"), e.get("rc")
+        ok = (isinstance(r, (int, float)) and not isinstance(r, bool) and r == r
+              and 0 <= r <= 5 and isinstance(rc, int) and not isinstance(rc, bool) and rc >= 0)
+        if ok:
+            g["r"], g["rc"] = round(float(r), 1), rc
+        cached_g = e.get("g")
+        genres = itch.map_genres(_tag_list(g.get("_tags")) + _tag_list(cached_g))
+        if genres:
+            g["g"] = genres
+        for k in [k for k in g if k.startswith("_")]:
+            del g[k]
+
+
+def build_output(games, first_seen, app, today, ratings=None):
+    """Pure: games list (+ first_seen map + app info [+ ratings cache]) -> (catalog dict,
+    updated first_seen). Games whose id is in EXCLUDE are dropped."""
     games = [g for g in games if g.get("id") not in EXCLUDE]
     games = sorted(games, key=lambda g: (g["s"], g["t"].lower()))
+    apply_ratings(games, ratings)
     seen = apply_first_seen(games, first_seen, today)
     counts = {}
     for g in games:
@@ -224,6 +371,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--types", nargs="*", default=["game"],
                     help="typetags to include (default: game). Empty = all")
+    ap.add_argument("--no-ratings", action="store_true",
+                    help="use tools/ratings.json as is, no network requests")
     ap.add_argument("--out", default=os.path.join(ROOT, "catalog", "catalog.json"))
     a = ap.parse_args()
 
@@ -237,14 +386,32 @@ def main():
     print(f"extra_sources.json: {len(extra)} entries", file=sys.stderr)
     games += extra
     today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    try:
+        cache = clean_cache(load_json("ratings.json", {}))
+    except (ValueError, OSError):
+        cache = {}
+    if a.no_ratings:
+        stats = {"fetched": 0, "failed": 0, "no_rating": 0, "mismatch": 0}
+    else:
+        stats = fetch_ratings(games, cache, today)
+    print(f"ratings: fetched {stats['fetched']}, failed {stats['failed']}, "
+          f"no rating {stats['no_rating']}, mismatch {stats['mismatch']}")
+    if stats["failed"] > stats["fetched"] / 2 and stats["fetched"] + stats["failed"] > 0:
+        print("::warning::itch.io: more than half of the rating fetches failed")
+    if UNMAPPED:
+        print("unmapped itch tags: " + ", ".join(f"{t} ({n})" for t, n in UNMAPPED.most_common(30)))
     out, seen = build_output(games, load_json("first_seen.json", {}),
-                             load_json("app_version.json", None), today)
+                             load_json("app_version.json", None), today, cache)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=True, separators=(",", ":"))
     with open(os.path.join(HERE, "first_seen.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(seen, f, indent=0, sort_keys=True)
         f.write("\n")
+    if not a.no_ratings:
+        with open(os.path.join(HERE, "ratings.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(cache, f, indent=1, sort_keys=True)
+            f.write("\n")
     print(f"wrote {a.out}: {len(games)} games {out['counts']}", file=sys.stderr)
 
 
