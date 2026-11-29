@@ -16,7 +16,7 @@
 
 /* bottom screen header height, shared by every screen */
 #define HEADER_H 34
-#define MAX_ROWS 24
+#define MAX_ROWS 32
 
 typedef enum { SCR_HOME, SCR_BROWSE, SCR_DETAILS, SCR_DOWNLOADS, SCR_SOURCES, SCR_SETTINGS } ScreenId;
 

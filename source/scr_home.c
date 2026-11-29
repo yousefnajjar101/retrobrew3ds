@@ -52,8 +52,8 @@ static int featured_row(void) {
     return app.n_rows > 0 ? 0 : -1;
 }
 
-static bool same_row(const FeedRow *a, RowKind kind, const char *sys) {
-    if (a->kind != kind) return false;
+static bool same_row(const FeedRow *a, RowKind kind, const char *sys, int genre) {
+    if (a->kind != kind || a->genre != genre) return false;
     if (!a->sys || !sys) return a->sys == sys;
     return strcmp(a->sys, sys) == 0;
 }
@@ -63,13 +63,14 @@ static void sync_rows(void) {
     RowKind kind = ROW_FEATURED;
     const char *sys = NULL;
     bool had = frow >= 0 && frow < app.n_rows;
-    if (had) { kind = app.rows[frow].kind; sys = app.rows[frow].sys; }
+    int genre = -1;
+    if (had) { kind = app.rows[frow].kind; sys = app.rows[frow].sys; genre = app.rows[frow].genre; }
     int old_col = had ? fcol[frow] : 0;
     if (!app_update_rows()) return;
     int nr = -1;
     if (had)
         for (int r = 0; r < app.n_rows; r++)
-            if (same_row(&app.rows[r], kind, sys)) { nr = r; break; }
+            if (same_row(&app.rows[r], kind, sys, genre)) { nr = r; break; }
     if (nr < 0) {
         nr = frow < app.n_rows ? frow : app.n_rows - 1;
         if (nr < 0) nr = 0;

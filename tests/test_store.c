@@ -241,6 +241,15 @@ static void test_rom_path_avoids_unrecorded_files(void) {
     store_free(&s);
 }
 
+static void test_settings_sort_rating(void) {
+    fresh_dir();
+    Store s;
+    write_file("settings.json", "{\"sort\":3}");
+    store_init(&s, dir); CHECK(s.set.sort == SORT_RATING); store_free(&s);
+    write_file("settings.json", "{\"sort\":9}");
+    store_init(&s, dir); CHECK(s.set.sort == SORT_NAME); store_free(&s);
+}
+
 int main(void) {
     RUN(test_defaults);
     RUN(test_roundtrip);
@@ -255,5 +264,6 @@ int main(void) {
     RUN(test_path_collision_case_insensitive);
     RUN(test_migrate_official_only);
     RUN(test_rom_path_avoids_unrecorded_files);
+    RUN(test_settings_sort_rating);
     T_MAIN_END("test_store");
 }

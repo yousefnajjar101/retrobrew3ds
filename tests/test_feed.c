@@ -154,11 +154,133 @@ static void test_empty_rows_and_caps(void) {
     store_free(&s);
 }
 
+static void rate(Game *g, float r, int rc) { g->rating = r; g->rating_count = rc; }
+static void clean_dir(const char *dir) {
+    mkdir("build", 0755); mkdir(dir, 0755);
+    const char *names[] = {"installed.json", "favorites.json", "settings.json", "custom_sources.json"};
+    for (int i = 0; i < 4; i++) { char p[200]; snprintf(p, sizeof p, "%s/%s", dir, names[i]); remove(p); }
+}
+
+static void test_score_and_top_rated(void) {
+    /* rated: A 5.0x5, B 4.9x200, E 3.0x50; unrated: C 4.9x2, D none */
+    Game gs[5] = {
+        mk("a", "A", "d", "gb", "", "", false, 0), mk("b", "B", "d", "gb", "", "", false, 0),
+        mk("c", "C", "d", "gb", "", "", false, 0), mk("d", "D", "d", "gb", "", "", false, 0),
+        mk("e", "E", "d", "gb", "", "", false, 0),
+    };
+    rate(&gs[0], 5.0f, 5); rate(&gs[1], 4.9f, 200); rate(&gs[2], 4.9f, 2);
+    rate(&gs[3], -1.0f, 0); rate(&gs[4], 3.0f, 50);
+    Catalog c; memset(&c, 0, sizeof c); c.games = gs; c.count = 5;
+    float m = feed_mean_rating(&c);
+    CHECK(m > 4.29f && m < 4.31f);
+    CHECK(feed_score(&gs[1], m) > feed_score(&gs[0], m)); /* many votes beat few */
+    int idx[5] = {0, 1, 2, 3, 4};
+    feed_sort(&c, idx, 5, SORT_RATING, true);
+    CHECK(idx[0] == 1 && idx[1] == 0 && idx[2] == 4);
+    CHECK(idx[3] == 2 && idx[4] == 3);           /* unrated last, input order kept */
+    int i2[5] = {0, 1, 2, 3, 4};
+    feed_sort(&c, i2, 5, SORT_RATING, false);
+    CHECK(i2[0] == 4 && i2[1] == 0 && i2[2] == 1);
+    CHECK(i2[3] == 2 && i2[4] == 3);             /* still unrated last when ascending */
+}
+
+static void test_home_rows_with_ratings_and_genres(void) {
+    char dir[128];
+    snprintf(dir, sizeof dir, "build/tmp-feed3-%d", (int)getpid());
+    clean_dir(dir);
+    Store s; store_init(&s, dir);
+    /* 0 featured; 1-4 rpg (1,2 rated); 5-6 puzzle */
+    Game gs[7] = {
+        mk("f", "F", "d", "gb", "", "", true, 0),
+        mk("r1", "Rpg1", "d", "gb", "", "", false, 0), mk("r2", "Rpg2", "d", "gb", "", "", false, 0),
+        mk("r3", "Rpg3", "d", "gb", "", "", false, 0), mk("r4", "Rpg4", "d", "gb", "", "", false, 0),
+        mk("p1", "Puz1", "d", "gb", "", "", false, 0), mk("p2", "Puz2", "d", "gb", "", "", false, 0),
+    };
+    int rpg = genre_find("rpg"), puz = genre_find("puzzle");
+    for (int i = 1; i <= 4; i++) gs[i].genres = (uint16_t)(1u << rpg);
+    gs[5].genres = gs[6].genres = (uint16_t)(1u << puz);
+    for (int i = 0; i < 7; i++) rate(&gs[i], -1.0f, 0);
+    rate(&gs[1], 4.5f, 10); rate(&gs[2], 3.5f, 50);
+    Catalog c; memset(&c, 0, sizeof c); c.games = gs; c.count = 7;
+    FeedRow rows[32];
+    int n = feed_build_home(&c, &s, rows, 32);
+    CHECK(rows[0].kind == ROW_FEATURED && rows[1].kind == ROW_TOP && rows[2].kind == ROW_POPULAR);
+    CHECK(strcmp(rows[1].title, "Top rated") == 0 && strcmp(rows[2].title, "Popular") == 0);
+    CHECK(rows[1].n == 2 && rows[1].items[0] == 1);   /* higher score first */
+    CHECK(rows[2].n == 2 && rows[2].items[0] == 2 && rows[2].items[1] == 1); /* more votes first */
+    CHECK(rows[0].genre == -1 && rows[1].genre == -1);
+    CHECK(rows[n - 1].kind == ROW_GENRE && rows[n - 1].genre == rpg && rows[n - 1].n == 4);
+    CHECK(strcmp(rows[n - 1].title, "RPG") == 0);
+    CHECK(rows[n - 1].items[0] == 1 && rows[n - 1].items[3] == 4);
+    int genre_rows = 0;
+    for (int i = 0; i < n; i++) if (rows[i].kind == ROW_GENRE) genre_rows++;
+    CHECK(genre_rows == 1);                           /* puzzle has only 2 games */
+    feed_free_rows(rows, n);
+    store_free(&s);
+}
+
+static void test_no_rated_games(void) {
+    char dir[128];
+    snprintf(dir, sizeof dir, "build/tmp-feed4-%d", (int)getpid());
+    clean_dir(dir);
+    Store s; store_init(&s, dir);
+    Game gs[3] = {
+        mk("a", "A", "d", "gb", "2026-01-01", "", false, 0), mk("b", "B", "d", "gb", "", "", false, 0),
+        mk("c", "C", "d", "gb", "", "", false, 0),
+    };
+    for (int i = 0; i < 3; i++) rate(&gs[i], -1.0f, 0);
+    rate(&gs[1], 4.0f, 3); /* below RATED_MIN */
+    Catalog c; memset(&c, 0, sizeof c); c.games = gs; c.count = 3;
+    CHECK(feed_mean_rating(&c) == 0.0f);
+    int idx[3] = {0, 1, 2};
+    feed_sort(&c, idx, 3, SORT_RATING, true);
+    CHECK(idx[0] == 0 && idx[1] == 1 && idx[2] == 2);
+    FeedRow rows[32];
+    int n = feed_build_home(&c, &s, rows, 32);
+    for (int i = 0; i < n; i++) CHECK(rows[i].kind != ROW_TOP && rows[i].kind != ROW_POPULAR);
+    feed_free_rows(rows, n);
+    store_free(&s);
+}
+
+static void test_filter_row_uncapped(void) {
+    char dir[128];
+    snprintf(dir, sizeof dir, "build/tmp-feed5-%d", (int)getpid());
+    clean_dir(dir);
+    Store s; store_init(&s, dir);
+    Game gs[30];
+    int rpg = genre_find("rpg");
+    for (int i = 0; i < 30; i++) {
+        gs[i] = mk("g", "G", "d", "gb", i < 2 ? "" : "2026-01-01", i < 3 ? "" : "2026-01-01", i == 5, 0);
+        rate(&gs[i], 4.0f, 10);
+        if (i % 3 == 0) gs[i].genres = (uint16_t)(1u << rpg);
+    }
+    gs[4].added = (char *)"2000-01-01";
+    Catalog c; memset(&c, 0, sizeof c); c.games = gs; c.count = 30;
+    int out[30];
+    CHECK(feed_filter_row(&c, &s, out, ROW_TOP, -1) == 30);
+    CHECK(feed_filter_row(&c, &s, out, ROW_POPULAR, -1) == 30);
+    CHECK(feed_filter_row(&c, &s, out, ROW_GENRE, rpg) == 10);
+    CHECK(out[0] == 0 && out[1] == 3 && out[9] == 27);
+    CHECK(feed_filter_row(&c, &s, out, ROW_GENRE, genre_find("music")) == 0);
+    CHECK(feed_filter_row(&c, &s, out, ROW_FEATURED, -1) == 1 && out[0] == 5);
+    CHECK(feed_filter_row(&c, &s, out, ROW_NEW, -1) == 28);
+    CHECK(feed_filter_row(&c, &s, out, ROW_ADDED, -1) == 26);  /* not 3 empty, not 2000-01-01 */
+    CHECK(feed_filter_row(&c, &s, out, ROW_FAVORITES, -1) == 0);
+    CHECK(feed_filter_row(&c, &s, out, ROW_INSTALLED, -1) == 0);
+    rate(&gs[7], -1.0f, 0);
+    CHECK(feed_filter_row(&c, &s, out, ROW_TOP, -1) == 29);
+    store_free(&s);
+}
+
 int main(void) {
     RUN(test_empty_rows_and_caps);
     RUN(test_appver);
     RUN(test_sort_handles_empty_and_utf8);
     RUN(test_filter);
     RUN(test_home_rows);
+    RUN(test_score_and_top_rated);
+    RUN(test_home_rows_with_ratings_and_genres);
+    RUN(test_no_rated_games);
+    RUN(test_filter_row_uncapped);
     T_MAIN_END("test_feed");
 }

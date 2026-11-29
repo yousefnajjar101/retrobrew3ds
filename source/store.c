@@ -143,7 +143,7 @@ static void load_settings(Store *s) {
         if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "view")))
             st->view = v->valueint == VIEW_LIST ? VIEW_LIST : VIEW_GRID;
         if (cJSON_IsNumber(v = cJSON_GetObjectItem(j, "sort")))
-            st->sort = (v->valueint == SORT_DEV || v->valueint == SORT_DATE) ? (SortKey)v->valueint : SORT_NAME;
+            st->sort = (v->valueint == SORT_DEV || v->valueint == SORT_DATE || v->valueint == SORT_RATING) ? (SortKey)v->valueint : SORT_NAME;
         if (cJSON_IsBool(v = cJSON_GetObjectItem(j, "desc"))) st->desc = cJSON_IsTrue(v);
         if (cJSON_IsString(v = cJSON_GetObjectItem(j, "rom_root")) && v->valuestring[0] &&
             strlen(v->valuestring) < sizeof st->rom_root)

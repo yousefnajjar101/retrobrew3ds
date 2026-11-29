@@ -39,6 +39,7 @@ static bool opened = false;
 static char cur_sys[16] = "";
 static bool has_sys = false;
 static int cur_row = -1;           /* RowKind or -1 */
+static int cur_genre = -1;         /* GENRE_IDS index when cur_row == ROW_GENRE (UI: Task 6) */
 static char search[64] = "";
 static char title[40] = "All games";
 static bool user_sorted = false;   /* the user changed the sort in this view */
@@ -91,19 +92,7 @@ static void rebuild(int keep_gi, bool reset_scroll) {
     if (has_sys || cur_row < 0 || cur_row == ROW_SYSTEM) {
         n = feed_filter(&app.cat, buf, has_sys ? cur_sys : NULL, NULL, -1);
     } else {
-        for (int i = 0; i < cnt; i++) {
-            const Game *g = &app.cat.games[i];
-            bool in = false;
-            switch (cur_row) {
-            case ROW_FEATURED:  in = g->featured; break;
-            case ROW_NEW:       in = g->date[0] != 0; break;
-            case ROW_ADDED:     in = g->added[0] && strcmp(g->added, "2000-01-01") != 0; break;
-            case ROW_FAVORITES: in = store_is_fav(&app.store, g->id); break;
-            case ROW_INSTALLED: in = store_installed(&app.store, g->id) != NULL; break;
-            default: break;
-            }
-            if (in) buf[n++] = i;
-        }
+        n = feed_filter_row(&app.cat, &app.store, buf, cur_row, cur_genre);
     }
     if (search[0]) {
         int m = 0;
@@ -146,6 +135,7 @@ void browse_open(const char *sys, int row, const char *srch) {
     has_sys = sys && sys[0];
     snprintf(cur_sys, sizeof cur_sys, "%s", has_sys ? sys : "");
     cur_row = row;
+    cur_genre = -1;
     snprintf(search, sizeof search, "%s", srch ? srch : "");
     user_sorted = false;
     const char *rt = (has_sys || row == ROW_SYSTEM) ? NULL : row_title(row);

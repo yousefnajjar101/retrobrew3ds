@@ -4,7 +4,7 @@
 #include "catalog.h"
 
 typedef enum { VIEW_GRID = 0, VIEW_LIST = 1 } ViewMode;
-typedef enum { SORT_NAME = 0, SORT_DEV = 1, SORT_DATE = 2 } SortKey;
+typedef enum { SORT_NAME = 0, SORT_DEV = 1, SORT_DATE = 2, SORT_RATING = 3 } SortKey;
 typedef struct {
     ViewMode view; SortKey sort; bool desc;
     char rom_root[128];          /* default "sdmc:/roms" */
