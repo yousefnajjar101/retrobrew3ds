@@ -184,9 +184,145 @@ class Ratings(unittest.TestCase):
         self.assertEqual(stats["failed"], 1)
 
     def test_from_extra_carries_web_and_genres(self):
-        # extra entries without website/genres must simply not carry the keys' content
-        for e in bc.from_extra():
-            self.assertIn("_web", e); self.assertIn("_tags", e)
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "extra.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"games": [{
+                    "id": "nes-x", "title": "X", "system": "nes", "url": "https://e.com/x.nes",
+                    "filename": "x.nes", "license_or_permission": "MIT",
+                    "website": "https://dev.itch.io/x", "genres": ["Puzzle", "RPG"]},
+                    {"id": "nes-y", "title": "Y", "system": "nes", "url": "https://e.com/y.nes",
+                     "filename": "y.nes", "license_or_permission": "MIT"}]}, f)
+            got = bc.from_extra(p)
+        self.assertEqual(got[0]["_web"], "https://dev.itch.io/x")
+        self.assertEqual(got[0]["_tags"], ["Puzzle", "RPG"])
+        self.assertIsNone(got[1]["_web"]); self.assertIsNone(got[1]["_tags"])
+
+    def test_read_repo_carries_web_and_tags(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "entries", "moki"))
+            with open(os.path.join(d, "entries", "moki", "game.json"), "w", encoding="utf-8") as f:
+                json.dump({"title": "Moki", "developer": "Dev", "platform": "GB",
+                           "website": "https://dev.itch.io/moki", "tags": ["Adventure"],
+                           "files": [{"filename": "moki.gb", "playable": True}]}, f)
+            got = bc.read_repo(d, "https://raw.example/entries", "GB", {"game"})
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0]["_web"], "https://dev.itch.io/moki")
+        self.assertEqual(got[0]["_tags"], ["Adventure"])
+
+    def test_no_rating_page_keeps_cached_rating(self):
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=[])]
+        cache = {"gb-a": {"r": 4.2, "rc": 12, "g": ["rpg"], "checked": "2026-11-01", "misses": 2}}
+        html = RATED_HTML_WITH_GB_UPLOAD.replace('"aggregateRating"', '"xRating"')
+        stats = bc.fetch_ratings(games, cache, "2026-11-30", fetch=lambda u: html, robots=lambda u: True, delay=0)
+        self.assertEqual(stats["no_rating"], 1)
+        e = cache["gb-a"]
+        self.assertEqual((e["r"], e["rc"], e["misses"], e["checked"]), (4.2, 12, 2, "2026-11-30"))
+        self.assertEqual(e["g"], ["adventure", "rpg"])
+
+    def test_no_rating_page_without_cache_stores_genres(self):
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=[])]
+        cache = {}
+        html = RATED_HTML_WITH_GB_UPLOAD.replace('"aggregateRating"', '"xRating"')
+        bc.fetch_ratings(games, cache, "2026-11-30", fetch=lambda u: html, robots=lambda u: True, delay=0)
+        self.assertIsNone(cache["gb-a"]["r"])
+        bc.apply_ratings(games, cache)
+        self.assertNotIn("r", games[0]); self.assertEqual(games[0]["g"], ["adventure", "rpg"])
+
+    def test_ratings_warning_boundary(self):
+        w = bc.ratings_warning
+        self.assertIsNone(w({"fetched": 0, "failed": 0}))
+        self.assertIsNone(w({"fetched": 2, "failed": 1}))
+        self.assertIsNotNone(w({"fetched": 2, "failed": 2}))
+        self.assertTrue(w({"fetched": 0, "failed": 1}).startswith("::warning::"))
+        self.assertIsNone(w({"fetched": 5, "failed": 0}))
+
+
+class FakeResp:
+    def __init__(self, body=b"hi", status=200, ctype="text/html; charset=utf-8"):
+        self._b, self.status = body, status
+        self.headers = {"Content-Type": ctype} if ctype else {}
+    def read(self): return self._b
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+
+class Network(unittest.TestCase):
+    def test_http_get_retries_once_on_exception(self):
+        calls = []
+        def opener(req, timeout=None):
+            calls.append(timeout)
+            if len(calls) == 1: raise OSError("boom")
+            return FakeResp(b"ok")
+        self.assertEqual(bc._http_get("https://a.itch.io/x", opener=opener), "ok")
+        self.assertEqual(calls, [15, 15])
+
+    def test_http_get_gives_up_after_one_retry(self):
+        calls = []
+        def opener(req, timeout=None):
+            calls.append(1); raise OSError("boom")
+        self.assertIsNone(bc._http_get("https://a.itch.io/x", opener=opener))
+        self.assertEqual(len(calls), 2)
+
+    def test_http_get_non_200_and_non_text(self):
+        self.assertIsNone(bc._http_get("u", opener=lambda r, timeout=None: FakeResp(status=404)))
+        self.assertIsNone(bc._http_get("u", opener=lambda r, timeout=None: FakeResp(b"\x00", ctype="image/png")))
+
+    def test_throttle_spaces_every_request(self):
+        now = [100.0]; sleeps = []
+        def sleep(x): sleeps.append(x); now[0] += x
+        th = bc.Throttle(1.0, sleep=sleep, clock=lambda: now[0])
+        th.wait(); th.wait(); now[0] += 0.4; th.wait()
+        self.assertEqual(len(sleeps), 2); self.assertAlmostEqual(sleeps[1], 0.6)
+        self.assertEqual(bc.Throttle(0).wait(), None)
+
+    def test_robots_fetch_goes_through_throttle_and_page_retry_too(self):
+        events = []
+        th = bc.Throttle(1.0, sleep=lambda x: events.append("sleep"), clock=lambda: 0.0)
+        def opener(req, timeout=None):
+            events.append(req.full_url); raise OSError("x")
+        bc._http_get("https://a.itch.io/p", throttle=th, opener=opener)
+        self.assertEqual(events, ["https://a.itch.io/p", "sleep", "https://a.itch.io/p"])
+        events.clear()
+        bc.make_robots_checker(th, opener)("https://b.itch.io/g")
+        self.assertEqual(events, ["sleep", "https://b.itch.io/robots.txt"])
+
+    def test_robots_one_fetch_per_host_and_rules(self):
+        urls = []
+        def opener(req, timeout=None):
+            urls.append(req.full_url)
+            return FakeResp(b"User-agent: *\nDisallow: /private\n")
+        ok = bc.make_robots_checker(None, opener)
+        self.assertTrue(ok("https://a.itch.io/game"))
+        self.assertFalse(ok("https://a.itch.io/private"))
+        self.assertTrue(ok("https://b.itch.io/game"))
+        self.assertEqual(urls, ["https://a.itch.io/robots.txt", "https://b.itch.io/robots.txt"])
+
+    def test_robots_error_branches(self):
+        import urllib.error
+        def opener(req, timeout=None):
+            host = req.full_url.split("/")[2]
+            if host.startswith("blocked"):
+                raise urllib.error.HTTPError(req.full_url, 403, "no", None, None)
+            if host.startswith("missing"):
+                raise urllib.error.HTTPError(req.full_url, 404, "no", None, None)
+            raise OSError("down")
+        ok = bc.make_robots_checker(None, opener)
+        self.assertFalse(ok("https://blocked.itch.io/g"))
+        self.assertTrue(ok("https://missing.itch.io/g"))
+        self.assertTrue(ok("https://down.itch.io/g"))
+        self.assertEqual(ok.blocked, ["blocked.itch.io"])
+
+    def test_blocked_hosts_reported_in_stats_and_line(self):
+        games = [dict(FIX[0], _web="https://b.itch.io/alpha", _tags=[])]
+        ok = bc.make_robots_checker(None, lambda r, timeout=None: (_ for _ in ()).throw(
+            __import__("urllib.error").error.HTTPError(r.full_url, 401, "x", None, None)))
+        stats = bc.fetch_ratings(games, {}, "2026-11-30", fetch=lambda u: None, robots=ok, delay=0)
+        self.assertEqual(stats["blocked_hosts"], ["b.itch.io"])
+        self.assertEqual(bc.robots_line(stats), "robots: blocked on 1 hosts: b.itch.io")
+        self.assertIsNone(bc.robots_line({"blocked_hosts": []}))
 
 
 def run_validator(*args):

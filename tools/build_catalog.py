@@ -104,6 +104,11 @@ def strip_platform_prefix(title, sysid):
 def from_repo(url, raw, default_platform, types, workdir):
     dest = os.path.join(workdir, url.rstrip("/").split("/")[-1])
     sparse_clone(url, dest)
+    return read_repo(dest, raw, default_platform, types)
+
+
+def read_repo(dest, raw, default_platform, types):
+    """Read entries/*/game.json from an already-present checkout."""
     out = []
     edir = os.path.join(dest, "entries")
     for slug in sorted(os.listdir(edir)):
@@ -146,8 +151,8 @@ def from_repo(url, raw, default_platform, types, workdir):
     return out
 
 
-def from_extra():
-    p = os.path.join(HERE, "extra_sources.json")
+def from_extra(p=None):
+    p = p or os.path.join(HERE, "extra_sources.json")
     if not os.path.isfile(p):
         return []
     data = json.load(open(p, encoding="utf-8"))
@@ -233,24 +238,46 @@ def clean_cache(raw):
     return out
 
 
-def _http_get(url):
+class Throttle:
+    """Makes any two requests (robots.txt, page, retry) at least `delay` seconds apart."""
+
+    def __init__(self, delay, sleep=time.sleep, clock=time.monotonic):
+        self.delay, self._sleep, self._clock, self._last = delay, sleep, clock, None
+
+    def wait(self):
+        if self.delay and self._last is not None:
+            remaining = self.delay - (self._clock() - self._last)
+            if remaining > 0:
+                self._sleep(remaining)
+        if self.delay:
+            self._last = self._clock()
+
+
+def _http_get(url, throttle=None, opener=None):
     """GET a page; http 200 with a text body -> str, anything else (incl. errors) -> None.
-    One retry, 15 s timeout. Never raises."""
-    for attempt in range(2):
+    One retry, 15 s timeout, every attempt throttled. Never raises."""
+    opener = opener or urllib.request.urlopen
+    for _ in range(2):
         try:
+            if throttle:
+                throttle.wait()
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with opener(req, timeout=15) as r:
                 if r.status != 200:
+                    return None
+                ctype = (r.headers.get("Content-Type") or "").lower()
+                if ctype and not ctype.startswith(("text/", "application/xhtml")):
                     return None
                 return r.read().decode("utf-8", errors="replace")
         except Exception:
-            if attempt == 0:
-                time.sleep(1)
+            pass
     return None
 
 
-def make_robots_checker():
-    """robots(url) -> bool, one robots.txt fetch per host per run. Unreadable robots.txt = allow."""
+def make_robots_checker(throttle=None, opener=None):
+    """robots(url) -> bool, one robots.txt fetch per host per run (throttled).
+    Unreadable robots.txt = allow; 401/403 = disallow all. `.blocked` lists 401/403 hosts."""
+    opener = opener or urllib.request.urlopen
     parsers = {}
 
     def allowed(url):
@@ -258,13 +285,16 @@ def make_robots_checker():
         if host not in parsers:
             rp = urllib.robotparser.RobotFileParser()
             try:
+                if throttle:
+                    throttle.wait()
                 req = urllib.request.Request(f"https://{host}/robots.txt",
                                              headers={"User-Agent": USER_AGENT})
-                with urllib.request.urlopen(req, timeout=15) as r:
+                with opener(req, timeout=15) as r:
                     rp.parse(r.read().decode("utf-8", errors="replace").splitlines())
             except urllib.error.HTTPError as e:
                 if e.code in (401, 403):
                     rp.disallow_all = True
+                    allowed.blocked.append(host)
                 else:
                     rp.allow_all = True
             except Exception:
@@ -274,6 +304,7 @@ def make_robots_checker():
             return parsers[host].can_fetch(USER_AGENT, url)
         except Exception:
             return True
+    allowed.blocked = []
     return allowed
 
 
@@ -282,10 +313,17 @@ UNMAPPED = collections.Counter()
 
 def fetch_ratings(games, cache, today, fetch=None, robots=None, delay=1.0):
     """Refresh the ratings cache (in place) from itch.io pages. Returns summary counts."""
-    fetch = fetch or _http_get
-    robots = robots or make_robots_checker()
+    throttle = Throttle(delay)
+    if fetch is None:
+        fetch = lambda url: _http_get(url, throttle)
+    else:
+        user_fetch = fetch
+
+        def fetch(url):
+            throttle.wait()
+            return user_fetch(url)
+    robots = robots or make_robots_checker(throttle)
     stats = {"fetched": 0, "failed": 0, "no_rating": 0, "mismatch": 0}
-    first = True
     for g in games:
         url = itch.itch_url(g.get("_web"))
         if not url:
@@ -295,9 +333,6 @@ def fetch_ratings(games, cache, today, fetch=None, robots=None, delay=1.0):
                 continue
         except Exception:
             pass
-        if not first and delay:
-            time.sleep(delay)
-        first = False
         try:
             body = fetch(url)
         except Exception:
@@ -312,15 +347,34 @@ def fetch_ratings(games, cache, today, fetch=None, robots=None, delay=1.0):
             cache.pop(g["id"], None)
             continue
         stats["fetched"] += 1
-        if page["r"] is None or page["rc"] is None:
-            stats["no_rating"] += 1
         for t in page["genres"]:
             low = t.strip().lower()
             if low not in itch.GENRE_MAP and not low.startswith("event:"):
                 UNMAPPED[t] += 1
-        itch.update_cache(cache, g["id"],
-                          {"r": page["r"], "rc": page["rc"], "g": itch.map_genres(page["genres"])}, today)
+        genres = itch.map_genres(page["genres"])
+        if page["r"] is None or page["rc"] is None:
+            stats["no_rating"] += 1
+            entry = cache.get(g["id"])
+            if isinstance(entry, dict):   # page changed: keep last r/rc, misses untouched
+                entry["g"], entry["checked"] = genres, today
+                continue
+        itch.update_cache(cache, g["id"], {"r": page["r"], "rc": page["rc"], "g": genres}, today)
+    stats["blocked_hosts"] = sorted(getattr(robots, "blocked", ()))
     return stats
+
+
+def ratings_warning(stats):
+    """GitHub annotation when more than half of the fetches failed, else None."""
+    if stats["failed"] > stats["fetched"] / 2 and stats["fetched"] + stats["failed"] > 0:
+        return "::warning::itch.io: more than half of the rating fetches failed"
+    return None
+
+
+def robots_line(stats):
+    hosts = stats.get("blocked_hosts") or []
+    if not hosts:
+        return None
+    return f"robots: blocked on {len(hosts)} hosts: {', '.join(hosts)}"
 
 
 def apply_ratings(games, cache):
@@ -396,8 +450,9 @@ def main():
         stats = fetch_ratings(games, cache, today)
     print(f"ratings: fetched {stats['fetched']}, failed {stats['failed']}, "
           f"no rating {stats['no_rating']}, mismatch {stats['mismatch']}")
-    if stats["failed"] > stats["fetched"] / 2 and stats["fetched"] + stats["failed"] > 0:
-        print("::warning::itch.io: more than half of the rating fetches failed")
+    for line in (robots_line(stats), ratings_warning(stats)):
+        if line:
+            print(line)
     if UNMAPPED:
         print("unmapped itch tags: " + ", ".join(f"{t} ({n})" for t, n in UNMAPPED.most_common(30)))
     out, seen = build_output(games, load_json("first_seen.json", {}),
