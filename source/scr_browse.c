@@ -301,8 +301,8 @@ static void draw_header(void) {
 
     /* title (or the search word with a clear pill) */
     float tx = H_BACK_X + H_BACK_W + 6, tw = H_SORT_X - tx - 4;
-    char gsuf[24] = ""; /* " · <Genre>" while the SELECT filter is on */
-    if (filt_genre >= 0) snprintf(gsuf, sizeof gsuf, " Â· %s", GENRE_NAMES[filt_genre]);
+    char gsuf[24] = ""; /* " (middle dot) <Genre>" while the SELECT filter is on */
+    if (filt_genre >= 0) snprintf(gsuf, sizeof gsuf, " \xC2\xB7 %s", GENRE_NAMES[filt_genre]);
     if (search[0]) {
         char t[112];
         snprintf(t, sizeof t, "\"%s\"%s", search, gsuf);

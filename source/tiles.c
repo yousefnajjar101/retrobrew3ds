@@ -65,10 +65,11 @@ void app_draw_tile(int gi, float x, float y, bool sel) {
     const Game *g = &app.cat.games[gi];
     if (game_is_rated(g)) {
         char rt[12];
-        snprintf(rt, sizeof rt, "â%.1f", (double)g->rating);
-        float pw = ui_text_width(rt, 0.32f) + 8;
+        snprintf(rt, sizeof rt, "%.1f", (double)g->rating);
+        float pw = ui_text_width(rt, 0.32f) + 8 + 9; /* star + number */
         float right = x + T - 2 - (custom ? 15 : 0);
         ui_rrect(right - pw, y + T - 13, pw, 11, 3, COL_BAR);
-        ui_text(right - pw / 2, y + T - 14, 0.32f, COL_WARN, 1, rt);
+        app_draw_star(right - pw + 7, y + T - 7.5f, 3.6f, COL_WARN);
+        ui_text(right - pw + 12, y + T - 14, 0.32f, COL_WARN, 0, rt);
     }
 }
