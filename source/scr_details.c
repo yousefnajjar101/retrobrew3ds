@@ -89,10 +89,29 @@ void details_draw_info(int gi, const char *pos_text) {
     snprintf(by, sizeof by, "by %s", g->dev);
     ui_text_fit(x0, y, art ? 0.45f : 0.5f, COL_DIM, 0, by, cw);
     y += art ? 20 : 22;
+    /* rating: five stars (full >= i+0.75, half >= i+0.25, else empty) + "4.7 · 23 ratings on itch.io".
+       A half star is drawn as a dimmer filled star: there is no clipping primitive. */
+    if (game_is_rated(g)) {
+        const float sr = art ? 6.0f : 6.5f, sp = sr * 2 + 3;
+        for (int i = 0; i < 5; i++) {
+            u32 col = g->rating >= i + 0.75f ? COL_WARN
+                    : g->rating >= i + 0.25f ? app_dim_color(COL_WARN, 0.55f) : COL_FAINT;
+            app_draw_star(x0 + sr + i * sp, y + 7, sr, col);
+        }
+        char rt[64];
+        snprintf(rt, sizeof rt, "%.1f Â· %d ratings on itch.io", (double)g->rating, g->rating_count);
+        float rx = x0 + 5 * sp + 2;
+        ui_text_fit(rx, y, 0.45f, COL_TEXT, 0, rt, x0 + cw - rx);
+    } else {
+        ui_text(x0, y, 0.45f, COL_DIM, 0, "Unrated");
+    }
+    y += art ? 18 : 20;
     float cx = x0;
     app_draw_state_chips(gi, &cx, &y, x0, x0 + cw);
     if (g->date[0]) app_draw_chip(&cx, &y, x0, x0 + cw, g->date, COL_PANEL, COL_DIM);
     if (g->license[0]) app_draw_chip(&cx, &y, x0, x0 + cw, g->license, COL_PANEL, COL_DIM);
+    for (int i = 0; i < GENRE_COUNT; i++)
+        if (g->genres & (1u << i)) app_draw_chip(&cx, &y, x0, x0 + cw, GENRE_NAMES[i], COL_PANEL, COL_DIM);
     y += art ? 24 : 26;
     float lh = art ? 14 : 16;
     int max_lines = (int)((188 - y) / lh);

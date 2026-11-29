@@ -1,5 +1,6 @@
 /* Shared tile drawing: thumbnail + status badges, used by Home, Browse. */
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "app.h"
@@ -55,8 +56,19 @@ void app_draw_tile(int gi, float x, float y, bool sel) {
         ui_rrect(x + 2, y + T - 13, 26, 11, 3, COL_BRAND);
         ui_text(x + 15, y + T - 14, 0.32f, RGBA(0x10, 0x10, 0x16, 0xff), 1, "NEW");
     }
-    if (app_is_custom(gi)) {
+    bool custom = app_is_custom(gi);
+    if (custom) {
         ui_circle(x + T - 7, y + T - 7, 6.5f, COL_FAINT);
         ui_text(x + T - 7, y + T - 14, 0.36f, COL_TEXT, 1, "?");
+    }
+    /* rating pill, bottom-right (left of the "?" badge); one snprintf, no catalog scan */
+    const Game *g = &app.cat.games[gi];
+    if (game_is_rated(g)) {
+        char rt[12];
+        snprintf(rt, sizeof rt, "â%.1f", (double)g->rating);
+        float pw = ui_text_width(rt, 0.32f) + 8;
+        float right = x + T - 2 - (custom ? 15 : 0);
+        ui_rrect(right - pw, y + T - 13, pw, 11, 3, COL_BAR);
+        ui_text(right - pw / 2, y + T - 14, 0.32f, COL_WARN, 1, rt);
     }
 }

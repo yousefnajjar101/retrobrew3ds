@@ -131,7 +131,7 @@ static void open_game(int r, int gi) {
 static void see_all(int r) {
     if (r < 0 || r >= app.n_rows) return;
     const FeedRow *row = &app.rows[r];
-    browse_open(row->kind == ROW_SYSTEM ? row->sys : NULL, (int)row->kind, NULL);
+    browse_open(row->kind == ROW_SYSTEM ? row->sys : NULL, (int)row->kind, row->genre, NULL);
 }
 
 static void focus_tile(int r, int c) {
@@ -274,7 +274,7 @@ static int row_at(int y) {
 static void handle_tap(int x, int y) {
     if (y < HEADER_H) {
         if (ui_hit(HB_X(0), 0, HB_W, HEADER_H, x, y)) browse_search_open();
-        else if (ui_hit(HB_X(1), 0, HB_W, HEADER_H, x, y)) browse_open(NULL, BROWSE_NO_ROW, NULL);
+        else if (ui_hit(HB_X(1), 0, HB_W, HEADER_H, x, y)) browse_open(NULL, BROWSE_NO_ROW, -1, NULL);
         else if (ui_hit(HB_X(2), 0, HB_W, HEADER_H, x, y)) open_downloads();
         else if (ui_hit(HB_X(3), 0, HB_W, HEADER_H, x, y)) open_settings();
         return;

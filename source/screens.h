@@ -16,9 +16,11 @@ int  home_art_game(void);                   /* game shown on the top screen, -1 
 /* Browse: grid/list of games. row = a Home row's full list (see below), or BROWSE_NO_ROW. */
 #define BROWSE_NO_ROW (-1)
 /* sys != NULL (or row == ROW_SYSTEM): that console's games. ROW_FEATURED/NEW/ADDED keep their
-   own order until the user changes the sort. search NULL or "" = none. Opens the screen. */
+   own order until the user changes the sort (Top rated: best first, Popular: most ratings first,
+   genre: by name). genre = GENRE_IDS index for ROW_GENRE, else -1. SELECT filters by genre.
+   search NULL or "" = none. Opens the screen. */
 /* row is an int, not RowKind: ARM EABI uses 1-byte enums, so (RowKind)-1 would read back as 255 */
-void browse_open(const char *sys, int row, const char *search);
+void browse_open(const char *sys, int row, int genre, const char *search);
 void browse_search_open(void);  /* keyboard; on OK opens Browse (all games) filtered by it */
 void browse_enter(void);
 void browse_input(u32 down, u32 held, u32 up, u32 rep);

@@ -42,7 +42,7 @@ static const char *const ROW_HELP[N_ROWS] = {
     "Where RetroBrew gets its game lists: approved sources and your own.",
     "Version, licence and credits.",
 };
-static const char *const SORT_LABEL[] = { "Name", "Developer", "Date" };
+static const char *const SORT_LABEL[] = { "Name", "Developer", "Date", "Rating" };
 
 static Scroll scr = { 0, 0, -1 };
 static int sel;
@@ -91,7 +91,7 @@ static void draw_row(int i, float y, bool selected) {
     bool chevron = false;
     switch (i) {
     case R_VIEW: val = st->view == VIEW_LIST ? "List" : "Grid"; break;
-    case R_SORT: val = SORT_LABEL[st->sort <= SORT_DATE ? (int)st->sort : 0]; break;
+    case R_SORT: val = SORT_LABEL[st->sort <= SORT_RATING ? (int)st->sort : 0]; break;
     case R_FOLDER: pretty(st->rom_root, buf, sizeof buf); val = buf; break;
     case R_ART: draw_switch(rx - 38, y + (ROW_H - 4) / 2.0f - 9, st->show_art); break;
     case R_AUTO: draw_switch(rx - 38, y + (ROW_H - 4) / 2.0f - 9, st->auto_update); break;
@@ -125,12 +125,13 @@ static void draw_about_bottom(void) {
     float y = LIST_Y + 24;
     for (int i = 0; i < 8; i++) {
         float x = 6 + (i % 2) * (cw + 4);
-        ui_rrect(x, y, cw, 32, 7, COL_PANEL);
-        ui_text_fit(x + 8, y + 2, 0.45f, COL_TEXT, 0, lines[i][0], cw - 16);
-        ui_text_fit(x + 8, y + 17, 0.38f, COL_DIM, 0, lines[i][1], cw - 16);
-        if (i % 2) y += 35;
+        ui_rrect(x, y, cw, 30, 7, COL_PANEL);
+        ui_text_fit(x + 8, y + 1, 0.45f, COL_TEXT, 0, lines[i][0], cw - 16);
+        ui_text_fit(x + 8, y + 16, 0.38f, COL_DIM, 0, lines[i][1], cw - 16);
+        if (i % 2) y += 33;
     }
-    ui_text_wrap(14, y + 6, 0.4f, 13, COL_FAINT,
+    ui_text_wrap(14, y + 3, 0.4f, 13, COL_DIM, "Ratings and genres from itch.io", BOT_W - 28, 1);
+    ui_text_wrap(14, y + 18, 0.4f, 13, COL_FAINT,
                  "Thanks to every homebrew developer who shares their games freely.", BOT_W - 28, 2);
     app_draw_bottom_header("About", true, false, false);
 }
@@ -249,9 +250,9 @@ static void change(int i, int dir) {
         save();
         break;
     case R_SORT: {
-        int s = ((int)st->sort + (dir < 0 ? 2 : 1)) % 3;
+        int s = ((int)st->sort + (dir < 0 ? 3 : 1)) % 4;
         st->sort = (SortKey)s;
-        st->desc = st->sort == SORT_DATE; /* dates: newest first, like Browse */
+        st->desc = st->sort == SORT_DATE || st->sort == SORT_RATING; /* newest / best first, like Browse */
         save();
         break;
     }

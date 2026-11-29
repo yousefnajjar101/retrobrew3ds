@@ -10,8 +10,8 @@ A homebrew "app store" for the 3DS / New 3DS. You can browse **free, legal homeb
 
 ### What's new in 2.0
 
-- **Home page** with rows for Featured, New, Recently added, your favorites, what you have installed, and one row per console
-- **Browse** every game in a grid or a list, sorted by name, developer or date, with search
+- **Home page** with rows for Featured, New, Recently added, your favorites, what you have installed, and one row per console, plus Top rated, Popular and one row per genre
+- **Browse** every game in a grid or a list, sorted by name, developer, date or rating, with search and a genre filter
 - **Favorites**: star the games you like and find them again on Home
 - **Background download queue** with a Downloads screen, so you can keep browsing while games download, plus **Update all**
 - **Game updates are detected**: if a newer version of an installed game is listed, it is marked and you can update it
@@ -58,7 +58,8 @@ The top screen shows information; the bottom screen is a touchscreen with everyt
 |---|---|---|
 | Tap a game / drag to scroll | A / D-Pad | Open details / move (L/R = page in list view) |
 | View button | Y | Switch between grid and list |
-| Sort button | R | Cycle sort: name, developer, date (tap the arrow or press L to flip direction) |
+| Sort button | R | Cycle sort: name, developer, date, rating (tap the arrow or press L to flip direction) |
+| | SELECT | Filter by genre: All, then each genre in turn |
 | **Search** | X | Search by game or developer |
 | **< Back** | B | Back to Home |
 
@@ -161,7 +162,7 @@ assets/             icon, banner, CIA settings
 
 Optional: put a different catalog URL on the first line of `sd:/3ds/RetroBrew/catalog_url.txt` to override the built-in one.
 
-Credits: game data comes from the Homebrew Hub databases (gbdev/database, gbadev-org/games); every game belongs to its developer. Built on libctru, citro2d and citro3d (zlib License). Downloads use curl (curl License), mbedTLS (Apache-2.0) and zlib (zlib License). JSON parsing uses cJSON (MIT), QR codes are read with quirc (ISC), images are decoded with stb_image / stb_image_write (public domain), and the CA certificates come from certifi (MPL-2.0). Screenshots belong to each game's developer.
+Credits: game data comes from the Homebrew Hub databases (gbdev/database, gbadev-org/games); ratings and genres come from itch.io; every game belongs to its developer. Built on libctru, citro2d and citro3d (zlib License). Downloads use curl (curl License), mbedTLS (Apache-2.0) and zlib (zlib License). JSON parsing uses cJSON (MIT), QR codes are read with quirc (ISC), images are decoded with stb_image / stb_image_write (public domain), and the CA certificates come from certifi (MPL-2.0). Screenshots belong to each game's developer.
 
 ## License
 

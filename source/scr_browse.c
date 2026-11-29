@@ -39,7 +39,10 @@ static bool opened = false;
 static char cur_sys[16] = "";
 static bool has_sys = false;
 static int cur_row = -1;           /* RowKind or -1 */
-static int cur_genre = -1;         /* GENRE_IDS index when cur_row == ROW_GENRE (UI: Task 6) */
+static int cur_genre = -1;         /* GENRE_IDS index when cur_row == ROW_GENRE (fixed for the view) */
+/* SELECT genre filter, on top of console/search. -1 = All. Not used in a genre row: there the
+   row's genre is the view and SELECT does nothing, so the header never shows two genres. */
+static int filt_genre = -1;
 static char search[64] = "";
 static char title[40] = "All games";
 static bool user_sorted = false;   /* the user changed the sort in this view */
@@ -77,7 +80,18 @@ static int by_added_desc(const void *a, const void *b) {
 }
 
 static bool intrinsic_order(void) {
-    return !user_sorted && (cur_row == ROW_FEATURED || cur_row == ROW_NEW || cur_row == ROW_ADDED);
+    return !user_sorted && (cur_row == ROW_FEATURED || cur_row == ROW_NEW || cur_row == ROW_ADDED ||
+                            cur_row == ROW_TOP || cur_row == ROW_POPULAR || cur_row == ROW_GENRE);
+}
+
+/* label of the sort button while the view keeps its own order */
+static const char *intrinsic_label(void) {
+    switch (cur_row) {
+    case ROW_TOP:     return "Best";
+    case ROW_POPULAR: return "Popular";
+    case ROW_GENRE:   return "Name";
+    default:          return "Newest";
+    }
 }
 
 /* rebuild view from the current filters; keep_gi >= 0 keeps that game selected if present */
@@ -94,6 +108,12 @@ static void rebuild(int keep_gi, bool reset_scroll) {
     } else {
         n = feed_filter_row(&app.cat, &app.store, buf, cur_row, cur_genre);
     }
+    if (filt_genre >= 0) {
+        int m = 0;
+        for (int k = 0; k < n; k++)
+            if (app.cat.games[buf[k]].genres & (1u << filt_genre)) buf[m++] = buf[k];
+        n = m;
+    }
     if (search[0]) {
         int m = 0;
         for (int k = 0; k < n; k++) {
@@ -104,6 +124,9 @@ static void rebuild(int keep_gi, bool reset_scroll) {
     }
     if (intrinsic_order()) {
         if (cur_row == ROW_ADDED) qsort(buf, (size_t)n, sizeof(int), by_added_desc);
+        else if (cur_row == ROW_TOP) feed_sort(&app.cat, buf, n, SORT_RATING, true);
+        else if (cur_row == ROW_POPULAR) feed_sort_popular(&app.cat, buf, n);
+        else if (cur_row == ROW_GENRE) feed_sort(&app.cat, buf, n, SORT_NAME, false);
         else feed_sort(&app.cat, buf, n, SORT_DATE, true);
     } else {
         feed_sort(&app.cat, buf, n, app.store.set.sort, app.store.set.desc);
@@ -120,8 +143,11 @@ static void rebuild(int keep_gi, bool reset_scroll) {
     remember_sel();
 }
 
-static const char *row_title(int row) {
+static const char *row_title(int row, int genre) {
     switch (row) {
+    case ROW_TOP:       return "Top rated";
+    case ROW_POPULAR:   return "Popular";
+    case ROW_GENRE:     return genre >= 0 && genre < GENRE_COUNT ? GENRE_NAMES[genre] : NULL;
     case ROW_FEATURED:  return "Featured";
     case ROW_NEW:       return "New";
     case ROW_ADDED:     return "Recently added";
@@ -131,14 +157,15 @@ static const char *row_title(int row) {
     }
 }
 
-void browse_open(const char *sys, int row, const char *srch) {
+void browse_open(const char *sys, int row, int genre, const char *srch) {
     has_sys = sys && sys[0];
     snprintf(cur_sys, sizeof cur_sys, "%s", has_sys ? sys : "");
     cur_row = row;
-    cur_genre = -1;
+    cur_genre = row == ROW_GENRE ? genre : -1;
+    filt_genre = -1;
     snprintf(search, sizeof search, "%s", srch ? srch : "");
     user_sorted = false;
-    const char *rt = (has_sys || row == ROW_SYSTEM) ? NULL : row_title(row);
+    const char *rt = (has_sys || row == ROW_SYSTEM) ? NULL : row_title(row, cur_genre);
     snprintf(title, sizeof title, "%s", rt ? rt : has_sys ? app_sys_name(cur_sys) : "All games");
     opened = true;
     if (app.scr != SCR_BROWSE) back_to = app.scr;
@@ -186,7 +213,7 @@ static int prompt(char *buf, size_t n, const char *initial) {
 
 void browse_search_open(void) {
     char buf[64];
-    if (prompt(buf, sizeof buf, "") == 1) browse_open(NULL, BROWSE_NO_ROW, buf);
+    if (prompt(buf, sizeof buf, "") == 1) browse_open(NULL, BROWSE_NO_ROW, -1, buf);
 }
 
 static void search_here(void) {
@@ -259,7 +286,7 @@ void browse_draw_top(void) {
     char pos[32];
     snprintf(pos, sizeof pos, "%d / %d", sel + 1, count);
     details_draw_info(view[sel], pos);
-    app_draw_footer(GLYPH_A " Open  " GLYPH_Y " View  " GLYPH_X " Search  R Sort  L Order  " GLYPH_B " Back");
+    app_draw_footer(GLYPH_A " Open  " GLYPH_Y " View  " GLYPH_X " Search  R Sort  L Order  SELECT Genre  " GLYPH_B " Back");
 }
 
 static void draw_tri(float cx, float cy, bool up, u32 col) {
@@ -274,20 +301,24 @@ static void draw_header(void) {
 
     /* title (or the search word with a clear pill) */
     float tx = H_BACK_X + H_BACK_W + 6, tw = H_SORT_X - tx - 4;
+    char gsuf[24] = ""; /* " · <Genre>" while the SELECT filter is on */
+    if (filt_genre >= 0) snprintf(gsuf, sizeof gsuf, " Â· %s", GENRE_NAMES[filt_genre]);
     if (search[0]) {
-        char t[80];
-        snprintf(t, sizeof t, "\"%s\"", search);
+        char t[112];
+        snprintf(t, sizeof t, "\"%s\"%s", search, gsuf);
         ui_text_fit(tx, 9, 0.5f, COL_TEXT, 0, t, tw - 22);
         ui_rrect(tx + tw - 18, 9, 18, 16, 8, COL_PANEL_HI);
         ui_text(tx + tw - 9, 9, 0.45f, COL_DIM, 1, "x");
     } else {
-        ui_text_fit(tx, 9, 0.5f, COL_TEXT, 0, title, tw);
+        char t[72];
+        snprintf(t, sizeof t, "%s%s", title, gsuf);
+        ui_text_fit(tx, 9, 0.5f, COL_TEXT, 0, t, tw);
     }
 
     /* sort button: key label + direction triangle; right part flips the direction */
-    static const char *keys[] = { "Name", "Developer", "Date" };
+    static const char *keys[] = { "Name", "Developer", "Date", "Rating" };
     bool intr = intrinsic_order();
-    ui_button(H_SORT_X, 5, H_SORT_W, 24, intr ? "Newest" : keys[app.store.set.sort], 0.42f,
+    ui_button(H_SORT_X, 5, H_SORT_W, 24, intr ? intrinsic_label() : keys[app.store.set.sort <= SORT_RATING ? app.store.set.sort : SORT_NAME], 0.42f,
               COL_PANEL_HI, COL_TEXT);
     if (!intr) {
         ui_rect(H_SORT_X + H_SORT_W - H_SORT_FLIP, 9, 1, 16, COL_LINE);
@@ -398,14 +429,24 @@ static void cycle_sort(void) {
         sort_changed();
         return;
     }
-    app.store.set.sort = (SortKey)((app.store.set.sort + 1) % 3);
-    app.store.set.desc = app.store.set.sort == SORT_DATE; /* dates: newest first */
+    app.store.set.sort = (SortKey)((app.store.set.sort + 1) % 4);
+    app.store.set.desc = app.store.set.sort == SORT_DATE || app.store.set.sort == SORT_RATING; /* newest / best first */
     sort_changed();
 }
 
 static void flip_sort(void) {
     if (!intrinsic_order()) app.store.set.desc = !app.store.set.desc;
     sort_changed();
+}
+
+/* SELECT: All -> each genre (GENRE_NAMES order) -> All. Not in a genre row (see filt_genre). */
+static void cycle_genre(void) {
+    if (cur_row == ROW_GENRE) {
+        app_status(COL_DIM, "This list is already one genre");
+        return;
+    }
+    filt_genre = filt_genre + 1 >= GENRE_COUNT ? -1 : filt_genre + 1;
+    rebuild(-1, true);
 }
 
 static void back(void) {
@@ -502,6 +543,7 @@ void browse_input(u32 down, u32 held, u32 up, u32 rep) {
         else if (down & KEY_X) search_here();
         else if (down & KEY_R) cycle_sort();
         else if (down & KEY_L) flip_sort();
+        else if (down & KEY_SELECT) cycle_genre();
     }
     scroll_update(&scroll, max_scroll());
     remember_sel();

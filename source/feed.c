@@ -100,6 +100,10 @@ void feed_sort(const Catalog *c, int *idx, int n, SortKey key, bool desc) {
     sort_by(c, idx, n, key == SORT_DEV ? K_DEV : key == SORT_DATE ? K_DATE : key == SORT_RATING ? K_RATING : K_NAME, desc);
 }
 
+void feed_sort_popular(const Catalog *c, int *idx, int n) {
+    sort_by(c, idx, n, K_POPULAR, true);
+}
+
 int feed_filter(const Catalog *c, int *out, const char *sys, const char *search, int src) {
     int n = 0;
     for (int i = 0; i < c->count; i++) {
