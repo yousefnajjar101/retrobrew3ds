@@ -94,9 +94,11 @@ def check_game(g, trusted):
         p.append("licence must be a string")
     if "g" in g:
         gv = g["g"]
-        if not (isinstance(gv, list) and len(gv) <= MAX_GENRES
+        # the 4-genre cap applies only to untrusted sources (official catalog has no cap)
+        if not (isinstance(gv, list) and (trusted or len(gv) <= MAX_GENRES)
                 and all(isinstance(x, str) and x in GENRES for x in gv)):
-            p.append(f"g must be a list of up to {MAX_GENRES} genres from: {', '.join(GENRES)}")
+            upto = "" if trusted else f"up to {MAX_GENRES} "
+            p.append(f"g must be a list of {upto}genres from: {', '.join(GENRES)}")
     if not trusted:
         if "l" in g and isinstance(g["l"], str) and not g["l"].strip():
             p.append("missing licence (empty 'l')")

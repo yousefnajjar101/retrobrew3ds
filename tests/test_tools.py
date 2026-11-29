@@ -392,6 +392,13 @@ class Validate(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertEqual(r.stdout.count("g must be"), 3)
 
+    def test_validate_genre_cap_only_untrusted(self):
+        five = {"v": 1, "games": [dict(CLEAN_GAME, g=["action", "adventure", "arcade", "puzzle", "rpg"])]}
+        self.assertEqual(run_validate(five, "--trusted").returncode, 0)
+        self.assertEqual(run_validate(five).returncode, 1)
+        junk = {"v": 1, "games": [dict(CLEAN_GAME, g=["rpg", "zzz"])]}
+        self.assertEqual(run_validate(junk, "--trusted").returncode, 1)
+
     def test_validate_ratings_ignored_note(self):
         r = run_validate({"v": 1, "games": [dict(CLEAN_GAME, r=4.5, rc=9)]})
         self.assertEqual(r.returncode, 0)
