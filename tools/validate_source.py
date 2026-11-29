@@ -9,7 +9,18 @@ Prints one line per problem. Exit 0 = clean, 1 = problems found.
 --trusted skips the length caps (the official catalog is built by our own tool and
 may exceed the caps the app puts on untrusted catalogs).
 """
-import argparse, json, re, sys, urllib.request
+import argparse, json, os, re, sys, urllib.request
+
+# Fixed genre list. Prefer tools/itch.py (single source of truth); this script is also
+# downloaded on its own, so keep an inline copy (a test checks the two are equal).
+FALLBACK_GENRES = ["action", "adventure", "arcade", "platformer", "puzzle", "rpg", "shooter",
+                   "racing", "sports", "strategy", "music"]
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from itch import GENRES
+except Exception:
+    GENRES = FALLBACK_GENRES
+MAX_GENRES = 4
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_GAMES = 5000
@@ -81,6 +92,11 @@ def check_game(g, trusted):
             p.append("'i' longer than 500 bytes")
     if "l" in g and not isinstance(g["l"], str):
         p.append("licence must be a string")
+    if "g" in g:
+        gv = g["g"]
+        if not (isinstance(gv, list) and len(gv) <= MAX_GENRES
+                and all(isinstance(x, str) and x in GENRES for x in gv)):
+            p.append(f"g must be a list of up to {MAX_GENRES} genres from: {', '.join(GENRES)}")
     if not trusted:
         if "l" in g and isinstance(g["l"], str) and not g["l"].strip():
             p.append("missing licence (empty 'l')")
@@ -89,6 +105,13 @@ def check_game(g, trusted):
             if isinstance(v, str) and len(v.encode("utf-8")) > n:
                 p.append(f"'{k}' longer than {n} bytes")
     return p
+
+
+def notes_for(g, trusted):
+    """Informational lines for one game; they never affect the exit code."""
+    if not trusted and isinstance(g, dict) and ("r" in g or "rc" in g):
+        return ["r/rc are ignored in custom sources"]
+    return []
 
 
 def check_urls(g):
@@ -140,6 +163,7 @@ def main(argv=None):
     if len(games) > MAX_GAMES and not a.trusted:
         problems.append(f"more than {MAX_GAMES} games")
     seen = set()
+    notes = []
     for n, g in enumerate(games):
         name = g.get("id") if isinstance(g, dict) else None
         name = name if isinstance(name, str) else f"#{n}"
@@ -151,7 +175,10 @@ def main(argv=None):
         if a.check_urls and not probs and isinstance(g, dict):
             probs += check_urls(g)
         problems += [f"{name}: {x}" for x in probs]
+        notes += [f"{name}: {x}" for x in notes_for(g, a.trusted)]
     for line in problems:
+        print(line)
+    for line in notes:
         print(line)
     print(f"{len(games)} games, {len(problems)} problems", file=sys.stderr)
     return 1 if problems else 0

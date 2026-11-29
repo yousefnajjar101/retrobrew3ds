@@ -39,8 +39,9 @@ A *source* is a JSON file listing games. RetroBrew's own catalog is one; you can
 | `y` | Release date, `YYYY-MM-DD` (anything else is ignored) | no |
 | `x` | Description | no |
 | `i` | Screenshot URL (`http://` or `https://`, any case) | no |
+| `g` | Genres, up to 4, from: action adventure arcade platformer puzzle rpg shooter racing sports strategy music | no |
 
-The official catalog also uses `ft` (featured) and `a` (date first seen), and a top-level `app` key. These are ignored in other sources.
+The official catalog also uses `ft` (featured), `a` (date first seen), `r` (rating) and `rc` (rating count), and a top-level `app` key. These are ignored in other sources.
 
 ## Limits for non-official sources
 

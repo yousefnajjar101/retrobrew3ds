@@ -383,6 +383,39 @@ class Validate(unittest.TestCase):
             r = run_validator(p)
             self.assertEqual(r.returncode, 0, r.stdout)
 
+    def test_validate_genres(self):
+        ok = {"v": 1, "games": [dict(CLEAN_GAME, g=["rpg", "puzzle"])]}
+        bad = {"v": 1, "games": [dict(CLEAN_GAME, g=["rpg", "zzz"]), dict(CLEAN_GAME, id="b", g="rpg"),
+                                 dict(CLEAN_GAME, id="c", g=["action", "adventure", "arcade", "puzzle", "rpg"])]}
+        self.assertEqual(run_validate(ok).returncode, 0)
+        r = run_validate(bad)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.stdout.count("g must be"), 3)
+
+    def test_validate_ratings_ignored_note(self):
+        r = run_validate({"v": 1, "games": [dict(CLEAN_GAME, r=4.5, rc=9)]})
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("ignored in custom sources", r.stdout)
+        r = run_validate({"v": 1, "games": [dict(CLEAN_GAME, r=4.5, rc=9)]}, "--trusted")
+        self.assertEqual(r.returncode, 0)
+        self.assertNotIn("ignored in custom sources", r.stdout)
+
+    def test_validate_inline_genres_match_itch(self):
+        self.assertEqual(load("validate_source").FALLBACK_GENRES, load("itch").GENRES)
+
+
+CLEAN_GAME = {"id": "a", "t": "Alpha", "s": "gb", "u": "https://example.com/a.gb",
+              "f": "a.gb", "l": "MIT"}
+
+
+def run_validate(data, *args):
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "c.json")
+        with open(p, "w") as f:
+            json.dump(data, f)
+        return run_validator(p, *args)
+
 
 if __name__ == "__main__":
     unittest.main()
