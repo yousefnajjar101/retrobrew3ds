@@ -286,7 +286,17 @@ void browse_draw_top(void) {
     char pos[32];
     snprintf(pos, sizeof pos, "%d / %d", sel + 1, count);
     details_draw_info(view[sel], pos);
-    app_draw_footer(GLYPH_A " Open  " GLYPH_Y " View  " GLYPH_X " Search  R Sort  L Order  SELECT Genre  " GLYPH_B " Back");
+    /* widest hint that fits the footer (380 px): the last one drops "L Order" and always fits */
+    static const char *hints[] = {
+        GLYPH_A " Open  " GLYPH_Y " View  " GLYPH_X " Search  R Sort  L Order  SELECT Genre  " GLYPH_B " Back",
+        GLYPH_A " Open  " GLYPH_Y " View  " GLYPH_X " Search  R Sort  L Order  SEL Genre  " GLYPH_B " Back",
+        GLYPH_A " Open " GLYPH_Y " View " GLYPH_X " Search R Sort L Order SEL Genre " GLYPH_B " Back",
+        GLYPH_A " Open " GLYPH_Y " View " GLYPH_X " Search R Sort SEL Genre " GLYPH_B " Back",
+    };
+    const char *hint = hints[3];
+    for (int i = 0; i < 4; i++)
+        if (ui_text_width(hints[i], 0.45f) <= TOP_W - 40) { hint = hints[i]; break; }
+    app_draw_footer(hint);
 }
 
 static void draw_tri(float cx, float cy, bool up, u32 col) {
@@ -301,19 +311,20 @@ static void draw_header(void) {
 
     /* title (or the search word with a clear pill) */
     float tx = H_BACK_X + H_BACK_W + 6, tw = H_SORT_X - tx - 4;
-    char gsuf[24] = ""; /* " (middle dot) <Genre>" while the SELECT filter is on */
-    if (filt_genre >= 0) snprintf(gsuf, sizeof gsuf, " \xC2\xB7 %s", GENRE_NAMES[filt_genre]);
+    /* With the SELECT genre filter on, the title shrinks to the top line and the genre name gets
+       its own second line (a one-line "title - Genre" was truncated exactly at the genre). */
+    bool gf = filt_genre >= 0;
+    float ty = gf ? 3 : 9, ts = gf ? 0.42f : 0.5f;
     if (search[0]) {
         char t[112];
-        snprintf(t, sizeof t, "\"%s\"%s", search, gsuf);
-        ui_text_fit(tx, 9, 0.5f, COL_TEXT, 0, t, tw - 22);
+        snprintf(t, sizeof t, "\"%s\"", search);
+        ui_text_fit(tx, ty, ts, COL_TEXT, 0, t, tw - 22);
         ui_rrect(tx + tw - 18, 9, 18, 16, 8, COL_PANEL_HI);
         ui_text(tx + tw - 9, 9, 0.45f, COL_DIM, 1, "x");
     } else {
-        char t[72];
-        snprintf(t, sizeof t, "%s%s", title, gsuf);
-        ui_text_fit(tx, 9, 0.5f, COL_TEXT, 0, t, tw);
+        ui_text_fit(tx, ty, ts, COL_TEXT, 0, title, tw);
     }
+    if (gf) ui_text_fit(tx, 18, 0.42f, COL_BRAND, 0, GENRE_NAMES[filt_genre], tw);
 
     /* sort button: key label + direction triangle; right part flips the direction */
     static const char *keys[] = { "Name", "Developer", "Date", "Rating" };
@@ -447,6 +458,8 @@ static void cycle_genre(void) {
     }
     filt_genre = filt_genre + 1 >= GENRE_COUNT ? -1 : filt_genre + 1;
     rebuild(-1, true);
+    if (filt_genre >= 0) app_status(COL_BRAND, "Genre: %s", GENRE_NAMES[filt_genre]);
+    else app_status(COL_DIM, "All genres");
 }
 
 static void back(void) {

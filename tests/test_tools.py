@@ -151,6 +151,46 @@ class Ratings(unittest.TestCase):
         self.assertEqual((games[0]["r"], games[0]["rc"], stats["failed"]), (4.2, 12, 1))
         self.assertEqual(cache["gb-a"]["misses"], 1)
 
+    def test_stale_cache_dropped_when_not_itch_or_robots_blocked(self):
+        old = {"r": 4.0, "rc": 50, "g": [], "checked": "2026-11-01", "misses": 0}
+        games = [dict(FIX[0], _web="https://example.com/alpha", _tags=[])]
+        cache = {"gb-a": dict(old)}
+        bc.fetch_ratings(games, cache, "2026-11-30", fetch=lambda u: None, robots=lambda u: True, delay=0)
+        self.assertNotIn("gb-a", cache)
+        games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=[])]
+        cache = {"gb-a": dict(old)}
+        bc.fetch_ratings(games, cache, "2026-11-30", fetch=lambda u: None, robots=lambda u: False, delay=0)
+        self.assertNotIn("gb-a", cache)
+
+    def test_rate_limit_stops_run_after_five_in_a_row(self):
+        games = [dict(FIX[0], id="g%d" % i, _web="https://dev.itch.io/g%d" % i, _tags=[]) for i in range(9)]
+        cache = {"g8": {"r": 4.0, "rc": 9, "g": [], "checked": "2026-11-01", "misses": 0}}
+        calls = []
+        def fetch(u):
+            calls.append(u); raise bc.RateLimited()
+        stats = bc.fetch_ratings(games, cache, "2026-11-30", fetch=fetch, robots=lambda u: True, delay=0)
+        self.assertEqual(len(calls), 5)
+        self.assertEqual((stats["rate_limited"], stats["skipped"], stats["failed"]), (1, 4, 5))
+        self.assertEqual(cache["g8"]["misses"], 0)   # skipped games keep their cache untouched
+        self.assertIsNotNone(bc.ratings_warning(stats))
+
+    def test_rate_limit_streak_resets_on_success(self):
+        games = [dict(FIX[0], id="g%d" % i, _web="https://dev.itch.io/g%d" % i, _tags=[]) for i in range(10)]
+        n = [0]
+        def fetch(u):
+            n[0] += 1
+            if n[0] % 5 == 0: return None
+            raise bc.RateLimited()
+        stats = bc.fetch_ratings(games, {}, "2026-11-30", fetch=fetch, robots=lambda u: True, delay=0)
+        self.assertEqual((n[0], stats["rate_limited"]), (10, 0))
+
+    def test_hub_tags_counted_as_unmapped(self):
+        bc.UNMAPPED.clear()
+        games = [dict(FIX[0], _tags=["RPG", "Zzz Odd", "event:x"])]
+        bc.apply_ratings(games, {})
+        self.assertEqual(dict(bc.UNMAPPED), {"Zzz Odd": 1})
+        bc.UNMAPPED.clear()
+
     def test_robots_disallow_skips_fetch(self):
         calls = []
         games = [dict(FIX[0], _web="https://dev.itch.io/alpha", _tags=[])]
@@ -269,6 +309,21 @@ class Network(unittest.TestCase):
     def test_http_get_non_200_and_non_text(self):
         self.assertIsNone(bc._http_get("u", opener=lambda r, timeout=None: FakeResp(status=404)))
         self.assertIsNone(bc._http_get("u", opener=lambda r, timeout=None: FakeResp(b"\x00", ctype="image/png")))
+
+    def test_http_get_4xx_not_retried_except_408_429(self):
+        import urllib.error
+        for code, expect in ((404, 1), (403, 1), (408, 2), (429, 2), (503, 2)):
+            calls, seen = [], []
+            def opener(req, timeout=None, code=code):
+                calls.append(1)
+                raise urllib.error.HTTPError(req.full_url, code, "x", None, None)
+            self.assertIsNone(bc._http_get("https://a.itch.io/x", opener=opener, on_status=seen.append))
+            self.assertEqual((len(calls), seen[-1]), (expect, code))
+        calls = []
+        def opener(req, timeout=None):
+            calls.append(1); return FakeResp(status=404)
+        self.assertIsNone(bc._http_get("https://a.itch.io/x", opener=opener))
+        self.assertEqual(len(calls), 1)
 
     def test_throttle_spaces_every_request(self):
         now = [100.0]; sleeps = []

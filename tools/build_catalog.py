@@ -253,9 +253,14 @@ class Throttle:
             self._last = self._clock()
 
 
-def _http_get(url, throttle=None, opener=None):
+class RateLimited(Exception):
+    """A fetch hook may raise this for an HTTP 429/503 answer."""
+
+
+def _http_get(url, throttle=None, opener=None, on_status=None):
     """GET a page; http 200 with a text body -> str, anything else (incl. errors) -> None.
-    One retry, 15 s timeout, every attempt throttled. Never raises."""
+    One retry (not for 4xx other than 408/429), 15 s timeout, every attempt throttled.
+    on_status(code) is told about every http status seen. Never raises."""
     opener = opener or urllib.request.urlopen
     for _ in range(2):
         try:
@@ -263,12 +268,21 @@ def _http_get(url, throttle=None, opener=None):
                 throttle.wait()
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with opener(req, timeout=15) as r:
+                if on_status:
+                    on_status(r.status)
                 if r.status != 200:
-                    return None
+                    if 400 <= r.status < 500 and r.status not in (408, 429):
+                        return None
+                    continue
                 ctype = (r.headers.get("Content-Type") or "").lower()
                 if ctype and not ctype.startswith(("text/", "application/xhtml")):
                     return None
                 return r.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            if on_status:
+                on_status(e.code)
+            if 400 <= e.code < 500 and e.code not in (408, 429):
+                return None
         except Exception:
             pass
     return None
@@ -309,13 +323,30 @@ def make_robots_checker(throttle=None, opener=None):
 
 
 UNMAPPED = collections.Counter()
+RATE_LIMIT_STOP = 5   # consecutive 429/503 answers after which a run stops fetching
+
+
+def count_unmapped(tags):
+    """Tally tags that map to no genre (and are not event: tags) for the end-of-run report."""
+    for t in tags:
+        if not isinstance(t, str):
+            continue
+        low = t.strip().lower()
+        if low not in itch.GENRE_MAP and not low.startswith("event:"):
+            UNMAPPED[t] += 1
 
 
 def fetch_ratings(games, cache, today, fetch=None, robots=None, delay=1.0):
     """Refresh the ratings cache (in place) from itch.io pages. Returns summary counts."""
     throttle = Throttle(delay)
+    last_status = [None]
     if fetch is None:
-        fetch = lambda url: _http_get(url, throttle)
+        def fetch(url):
+            last_status[0] = None
+            body = _http_get(url, throttle, on_status=lambda c: last_status.__setitem__(0, c))
+            if body is None and last_status[0] in (429, 503):
+                raise RateLimited()
+            return body
     else:
         user_fetch = fetch
 
@@ -323,20 +354,33 @@ def fetch_ratings(games, cache, today, fetch=None, robots=None, delay=1.0):
             throttle.wait()
             return user_fetch(url)
     robots = robots or make_robots_checker(throttle)
-    stats = {"fetched": 0, "failed": 0, "no_rating": 0, "mismatch": 0}
+    stats = {"fetched": 0, "failed": 0, "no_rating": 0, "mismatch": 0,
+             "rate_limited": 0, "skipped": 0}
+    limited_run = 0
     for g in games:
         url = itch.itch_url(g.get("_web"))
         if not url:
+            cache.pop(g["id"], None)   # no longer an itch.io game page: drop the old rating
+            continue
+        if stats["rate_limited"]:
+            stats["skipped"] += 1      # stopped for this run: publish from cache untouched
             continue
         try:
             if not robots(url):
+                cache.pop(g["id"], None)
                 continue
         except Exception:
             pass
+        limited = False
         try:
             body = fetch(url)
+        except RateLimited:
+            body, limited = None, True
         except Exception:
             body = None
+        limited_run = limited_run + 1 if limited else 0
+        if limited_run >= RATE_LIMIT_STOP:
+            stats["rate_limited"] = 1
         if not isinstance(body, str):
             stats["failed"] += 1
             itch.update_cache(cache, g["id"], None, today)
@@ -347,10 +391,7 @@ def fetch_ratings(games, cache, today, fetch=None, robots=None, delay=1.0):
             cache.pop(g["id"], None)
             continue
         stats["fetched"] += 1
-        for t in page["genres"]:
-            low = t.strip().lower()
-            if low not in itch.GENRE_MAP and not low.startswith("event:"):
-                UNMAPPED[t] += 1
+        count_unmapped(page["genres"])
         genres = itch.map_genres(page["genres"])
         if page["r"] is None or page["rc"] is None:
             stats["no_rating"] += 1
@@ -389,7 +430,9 @@ def apply_ratings(games, cache):
         if ok:
             g["r"], g["rc"] = round(float(r), 1), rc
         cached_g = e.get("g")
-        genres = itch.map_genres(_tag_list(g.get("_tags")) + _tag_list(cached_g))
+        hub_tags = _tag_list(g.get("_tags"))
+        count_unmapped(hub_tags)
+        genres = itch.map_genres(hub_tags + _tag_list(cached_g))
         if genres:
             g["g"] = genres
         for k in [k for k in g if k.startswith("_")]:
@@ -453,10 +496,12 @@ def main():
     for line in (robots_line(stats), ratings_warning(stats)):
         if line:
             print(line)
-    if UNMAPPED:
-        print("unmapped itch tags: " + ", ".join(f"{t} ({n})" for t, n in UNMAPPED.most_common(30)))
     out, seen = build_output(games, load_json("first_seen.json", {}),
                              load_json("app_version.json", None), today, cache)
+    if stats.get("rate_limited"):
+        print(f"ratings: rate limited, stopped fetching, {stats['skipped']} games kept from cache")
+    if UNMAPPED:   # after build_output: Hub tags are counted while applying (also with --no-ratings)
+        print("unmapped tags: " + ", ".join(f"{t} ({n})" for t, n in UNMAPPED.most_common(30)))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=True, separators=(",", ":"))

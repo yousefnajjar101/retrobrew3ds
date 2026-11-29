@@ -242,6 +242,33 @@ static void test_no_rated_games(void) {
     store_free(&s);
 }
 
+static void test_top_popular_cap_and_genre_boundary(void) {
+    char dir[128];
+    snprintf(dir, sizeof dir, "build/tmp-feed5-%d", (int)getpid());
+    clean_dir(dir);
+    Store s; store_init(&s, dir);
+    enum { N = 25 };
+    Game gs[N + 3];
+    int puz = genre_find("puzzle"), rpg = genre_find("rpg");
+    for (int i = 0; i < N; i++) { gs[i] = mk("g", "G", "d", "gb", "", "", false, 0); rate(&gs[i], 4.0f, 5 + i); }
+    for (int i = N; i < N + 3; i++) { gs[i] = mk("p", "P", "d", "gb", "", "", false, 0); rate(&gs[i], -1.0f, 0); }
+    for (int i = N; i < N + 3; i++) gs[i].genres = (uint16_t)(1u << puz);   /* exactly 3: row exists */
+    for (int i = 0; i < 2; i++) gs[i].genres = (uint16_t)(1u << rpg);       /* 2: no row */
+    Catalog c; memset(&c, 0, sizeof c); c.games = gs; c.count = N + 3;
+    FeedRow rows[32];
+    int n = feed_build_home(&c, &s, rows, 32);
+    int top = -1, pop = -1, grows = 0, puz_n = 0;
+    for (int i = 0; i < n; i++) {
+        if (rows[i].kind == ROW_TOP) top = rows[i].n;
+        if (rows[i].kind == ROW_POPULAR) pop = rows[i].n;
+        if (rows[i].kind == ROW_GENRE) { grows++; if (rows[i].genre == puz) puz_n = rows[i].n; }
+    }
+    CHECK(top == 20 && pop == 20);
+    CHECK(grows == 1 && puz_n == 3);
+    feed_free_rows(rows, n);
+    store_free(&s);
+}
+
 static void test_filter_row_uncapped(void) {
     char dir[128];
     snprintf(dir, sizeof dir, "build/tmp-feed5-%d", (int)getpid());
@@ -281,6 +308,7 @@ int main(void) {
     RUN(test_score_and_top_rated);
     RUN(test_home_rows_with_ratings_and_genres);
     RUN(test_no_rated_games);
+    RUN(test_top_popular_cap_and_genre_boundary);
     RUN(test_filter_row_uncapped);
     T_MAIN_END("test_feed");
 }

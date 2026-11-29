@@ -89,7 +89,7 @@ void details_draw_info(int gi, const char *pos_text) {
     snprintf(by, sizeof by, "by %s", g->dev);
     ui_text_fit(x0, y, art ? 0.45f : 0.5f, COL_DIM, 0, by, cw);
     y += art ? 20 : 22;
-    /* rating: five stars (full >= i+0.75, half >= i+0.25, else empty) + "4.7 (middle dot) 23 ratings on itch.io".
+    /* rating: five stars (full >= i+0.75, half >= i+0.25, else empty) + "4.7 (middle dot) 23 ratings on itch.io" on the line below.
        A half star is drawn as a dimmer filled star: there is no clipping primitive. */
     if (game_is_rated(g)) {
         const float sr = art ? 6.0f : 6.5f, sp = sr * 2 + 3;
@@ -98,10 +98,11 @@ void details_draw_info(int gi, const char *pos_text) {
                     : g->rating >= i + 0.25f ? app_dim_color(COL_WARN, 0.55f) : COL_FAINT;
             app_draw_star(x0 + sr + i * sp, y + 7, sr, col);
         }
+        /* the count goes on its own line so "ratings on itch.io" always fits, with or without art */
         char rt[64];
         snprintf(rt, sizeof rt, "%.1f \xC2\xB7" " %d ratings on itch.io", (double)g->rating, g->rating_count);
-        float rx = x0 + 5 * sp + 2;
-        ui_text_fit(rx, y, 0.45f, COL_TEXT, 0, rt, x0 + cw - rx);
+        ui_text_fit(x0, y + 15, 0.45f, COL_TEXT, 0, rt, cw);
+        y += 15;
     } else {
         ui_text(x0, y, 0.45f, COL_DIM, 0, "Unrated");
     }

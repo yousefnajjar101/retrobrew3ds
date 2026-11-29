@@ -8,10 +8,15 @@ A homebrew "app store" for the 3DS / New 3DS. You can browse **free, legal homeb
 - Works offline because a copy of the list is built into the app
 - Games are saved to `sd:/roms/<console>/` by default (you can change the folder in Settings), e.g. `sd:/roms/gba/`
 
+### What's new in 2.1
+
+- **Ratings** from itch.io on the game page (stars and the number of ratings), and **Top rated** and **Popular** rows on Home
+- **Genres**: one Home row per genre, genre tags on the game page, sort by rating and a SELECT genre filter in Browse
+
 ### What's new in 2.0
 
-- **Home page** with rows for Featured, New, Recently added, your favorites, what you have installed, and one row per console, plus Top rated, Popular and one row per genre
-- **Browse** every game in a grid or a list, sorted by name, developer, date or rating, with search and a genre filter
+- **Home page** with rows for Featured, New, Recently added, your favorites, what you have installed, and one row per console
+- **Browse** every game in a grid or a list, sorted by name, developer or date, with search
 - **Favorites**: star the games you like and find them again on Home
 - **Background download queue** with a Downloads screen, so you can keep browsing while games download, plus **Update all**
 - **Game updates are detected**: if a newer version of an installed game is listed, it is marked and you can update it
