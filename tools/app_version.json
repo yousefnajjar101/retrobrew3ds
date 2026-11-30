@@ -1,6 +1,6 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "cia": "https://github.com/yousefnajjar101/retrobrew3ds/releases/latest/download/retrobrew3ds.cia",
   "3dsx": "https://github.com/yousefnajjar101/retrobrew3ds/releases/latest/download/retrobrew3ds.3dsx",
-  "notes": "Star ratings from itch.io, Top rated and Popular rows, genre rows, a genre filter and a Rating sort."
+  "notes": "Fixes the QR scanner freezing after a second on a real 3DS."
 }
