@@ -10,7 +10,7 @@
 #include "store.h"
 #include "ui.h"
 
-#define APP_VERSION "2.1.0"
+#define APP_VERSION "2.1.1"
 #define APP_DIR "sdmc:/3ds/RetroBrew"
 #define SOURCES_DIR APP_DIR "/sources"
 
