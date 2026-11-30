@@ -1,0 +1,313 @@
+{
+ "v": 1,
+ "name": "GitHub Homebrew Finds",
+ "games": [
+  {
+   "id": "gba-gh-asylum-ward7",
+   "t": "Asylum Ward 7",
+   "d": "rexinn60-bot",
+   "s": "gba",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-11-28",
+   "x": "Pseudo-3D horror escape game for the Game Boy Advance, written in pure Rust (no_std). Raycasting at 120x80, procedural textures, GBA mode 4. Source: https://github.com/rexinn60-bot/asylum-ward7",
+   "u": "https://github.com/rexinn60-bot/asylum-ward7/releases/download/v0.1.0-beta/ASYLUM7.gba",
+   "f": "ASYLUM7.gba",
+   "g": [
+    "adventure"
+   ]
+  },
+  {
+   "id": "gba-gh-dustline",
+   "t": "Dustline",
+   "d": "abhuva",
+   "s": "gba",
+   "k": "game",
+   "l": "CC-BY-SA-4.0",
+   "y": "2026-09-28",
+   "x": "Original Game Boy Advance driving and combat RPG prototype Source: https://github.com/abhuva/dustline",
+   "u": "https://github.com/abhuva/dustline/releases/download/latest/dustline.gba",
+   "f": "dustline.gba",
+   "g": [
+    "racing",
+    "rpg"
+   ]
+  },
+  {
+   "id": "gba-gh-galaxian-gba-demake",
+   "t": "Galaxian GBA Demake",
+   "d": "angelchips13",
+   "s": "gba",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-11-22",
+   "x": "Demake homebrew para Game Boy Advance hecho por un niño de 13 años con autismo y TDAH (v1.0). Tributo fan educativo y bilingüe (ES/EN) a 60 FPS hecho con Butano. Código abierto para que la comunidad cree mods y mejore los sprites. / Open-source GBA demake made by a kid 13...",
+   "u": "https://github.com/angelchips13/galaxian-gba-demake/releases/download/galaxian_gba/galaxian-gba-homebrew.gba",
+   "f": "galaxian-gba-homebrew.gba",
+   "g": [
+    "shooter",
+    "arcade"
+   ]
+  },
+  {
+   "id": "gba-gh-hollowmere",
+   "t": "Hollowmere",
+   "d": "PowerBeef",
+   "s": "gba",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-11-11",
+   "x": "Hollowmere Engine: a first-person 3D engine for the Game Boy Advance, and Hollowmere, the survival-horror game built on it. Source: https://github.com/PowerBeef/hollowmere",
+   "u": "https://github.com/PowerBeef/hollowmere/releases/download/v1.3.1/Hollowmere.gba",
+   "f": "Hollowmere.gba",
+   "g": [
+    "adventure",
+    "action"
+   ]
+  },
+  {
+   "id": "gba-gh-music-box-house",
+   "t": "Music Box House",
+   "d": "retroromrunner",
+   "s": "gba",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-11-06",
+   "x": "A clockwork escape room for the Game Boy Advance — wake up locked inside a giant music box and play your way out. Source: https://github.com/retroromrunner/music-box-house",
+   "u": "https://github.com/retroromrunner/music-box-house/releases/download/v1.0/music-box-house-v12.gba",
+   "f": "music-box-house-v12.gba",
+   "g": [
+    "puzzle",
+    "adventure"
+   ]
+  },
+  {
+   "id": "gba-gh-gba-navalhunter",
+   "t": "Naval Hunter",
+   "d": "Zapskii",
+   "s": "gba",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-11-07",
+   "x": "Naval Hunter, rebuilt in full colour for the Game Boy Advance. Both boards on screen, every shell in flight. Source: https://github.com/Zapskii/GBA-NavalHunter",
+   "u": "https://github.com/Zapskii/GBA-NavalHunter/releases/download/v1.0/navalhunter.gba",
+   "f": "navalhunter.gba",
+   "g": [
+    "strategy"
+   ]
+  },
+  {
+   "id": "gba-gh-morris-bridge-gba",
+   "t": "Thomas's Bridge",
+   "d": "hackmods",
+   "s": "gba",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-10-12",
+   "x": "Thomas's Bridge: a Game Boy Advance bridge builder with a real truss simulation. Weld timber, rod and cable across eight Sodor gaps and send a train over it. Fan-made parody. Source: https://github.com/hackmods/morris-bridge-gba",
+   "u": "https://github.com/hackmods/morris-bridge-gba/releases/download/v2.2.0/thomas_bridge.gba",
+   "f": "thomas_bridge.gba",
+   "g": [
+    "puzzle"
+   ]
+  },
+  {
+   "id": "nes-gh-flappy-nes",
+   "t": "Flappy NES",
+   "d": "filipemd",
+   "s": "nes",
+   "k": "game",
+   "l": "GPL-3.0",
+   "y": "2025-12-18",
+   "x": "Flappy Bird-like homebrew game written for the NES. Source: https://github.com/filipemd/flappy-nes",
+   "u": "https://github.com/filipemd/flappy-nes/releases/download/v0.1.0/flappy.nes",
+   "f": "flappy.nes",
+   "g": [
+    "arcade"
+   ]
+  },
+  {
+   "id": "nes-gh-flappy-paratroopa-nes",
+   "t": "Flappy Paratroopa",
+   "d": "captain-http",
+   "s": "nes",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-02-01",
+   "x": "You've stomped hundreds of them. Now be one. A Flappy Bird clone for NES, handcrafted in 6502 assembly. Source: https://github.com/captain-http/flappy-paratroopa-nes",
+   "u": "https://github.com/captain-http/flappy-paratroopa-nes/releases/download/v1.0/Flappy.Paratroopa.World.Unl.nes",
+   "f": "Flappy.Paratroopa.World.Unl.nes",
+   "g": [
+    "arcade"
+   ]
+  },
+  {
+   "id": "nes-gh-ghostsandgraves",
+   "t": "Ghosts and Graves",
+   "d": "AnthonyBongers",
+   "s": "nes",
+   "k": "game",
+   "l": "Unlicense",
+   "y": "2025-11-22",
+   "x": "Ghosts and Graves is a Tents And Trees demake in 6502 assembly for the NES. Source: https://github.com/AnthonyBongers/GhostsAndGraves",
+   "u": "https://github.com/AnthonyBongers/GhostsAndGraves/releases/download/release_1.0.3/Ghosts_And_Graves.nes",
+   "f": "Ghosts_And_Graves.nes",
+   "g": [
+    "puzzle"
+   ]
+  },
+  {
+   "id": "nes-gh-nes-hangar",
+   "t": "Hangar",
+   "d": "DrCBeatz",
+   "s": "nes",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-10-28",
+   "x": "Playable NTSC NES FPS prototype with a custom 6502 renderer, sprite combat, and a simplified E1M1-inspired level. Source: https://github.com/DrCBeatz/nes-hangar",
+   "u": "https://github.com/DrCBeatz/nes-hangar/releases/download/v0.2.0/hangar-v0.2.0-ntsc.nes",
+   "f": "hangar-v0.2.0-ntsc.nes",
+   "g": [
+    "shooter",
+    "action"
+   ]
+  },
+  {
+   "id": "nes-gh-nes-pickleball",
+   "t": "NES Pickleball",
+   "d": "mercurious",
+   "s": "nes",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-10-24",
+   "x": "A homebrew NES pickleball cartridge in the mould of Tennis (1984), with a RAM mailbox for voices on a handheld Source: https://github.com/mercurious/nes-pickleball",
+   "u": "https://github.com/mercurious/nes-pickleball/releases/download/v0.0.2/pickleball.nes",
+   "f": "pickleball.nes",
+   "g": [
+    "sports"
+   ]
+  },
+  {
+   "id": "nes-gh-nyan-cat-game",
+   "t": "Nyan Cat Game",
+   "d": "dzoberg",
+   "s": "nes",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-06-16",
+   "x": "An addictive Flappy Bird style arcade game built directly on top of the classic NES homebrew demo by TôBach. Source: https://github.com/dzoberg/nyan-cat-game",
+   "u": "https://github.com/dzoberg/nyan-cat-game/releases/download/v1.1/nyan-cat-game.nes",
+   "f": "nyan-cat-game.nes",
+   "g": [
+    "arcade"
+   ]
+  },
+  {
+   "id": "nes-gh-signos",
+   "t": "signOS",
+   "d": "wendelscardua",
+   "s": "nes",
+   "k": "game",
+   "l": "Unlicense",
+   "y": "2026-04-25",
+   "x": "signOS is a NES puzzle game made for Ludum Dare 59 Source: https://github.com/wendelscardua/signos",
+   "u": "https://github.com/wendelscardua/signos/releases/download/v0.1.1/signos.nes",
+   "f": "signos.nes",
+   "g": [
+    "puzzle"
+   ]
+  },
+  {
+   "id": "nes-gh-flappymariones",
+   "t": "Super Flappy Mario",
+   "d": "PurpBatBoi",
+   "s": "nes",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-09-29",
+   "x": "A Flappy Bird Inspired NES Homebrew Source: https://github.com/PurpBatBoi/FlappyMarioNES",
+   "u": "https://github.com/PurpBatBoi/FlappyMarioNES/releases/download/InitialRelease/SuperFlappyMario.nes",
+   "f": "SuperFlappyMario.nes",
+   "g": [
+    "arcade"
+   ]
+  },
+  {
+   "id": "nes-gh-void-lancer-nes",
+   "t": "Void Lancer",
+   "d": "Riyoway",
+   "s": "nes",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-09-05",
+   "x": "Original open-source NES/Famicom vertical shooter built in 6502 assembly with custom CHR graphics and native 2A03 music. Source: https://github.com/Riyoway/void-lancer-nes",
+   "u": "https://github.com/Riyoway/void-lancer-nes/releases/download/v1.0.0/VOID-LANCER-v1.0.0.nes",
+   "f": "VOID-LANCER-v1.0.0.nes",
+   "g": [
+    "shooter",
+    "arcade"
+   ]
+  },
+  {
+   "id": "snes-gh-bot-manager",
+   "t": "Bot Manager: A Developer's Life",
+   "d": "waterys419",
+   "s": "snes",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-11-11",
+   "x": "BOT MANAGER: A Developer's Life — an original SNES homebrew game. Play in browser, emulator or real hardware. Source: https://github.com/waterys419/bot-manager",
+   "u": "https://github.com/waterys419/bot-manager/releases/download/v1.1/bot-manager.sfc",
+   "f": "bot-manager.sfc",
+   "g": [
+    "strategy"
+   ]
+  },
+  {
+   "id": "snes-gh-coqui-snes",
+   "t": "Coqui al Anochecer",
+   "d": "VibezZzCoder",
+   "s": "snes",
+   "k": "game",
+   "l": "CC-BY-NC-ND-4.0",
+   "y": "2026-09-23",
+   "x": "Super Nintendo hombrew ROM game featuring the Puerto Rican Coquí frog, coded in assembly. Source: https://github.com/VibezZzCoder/coqui-snes",
+   "u": "https://github.com/VibezZzCoder/coqui-snes/releases/download/v1.1/coqui-al-anochecer.sfc",
+   "f": "coqui-al-anochecer.sfc",
+   "g": [
+    "action"
+   ]
+  },
+  {
+   "id": "snes-gh-euc-thrills-snes-edition",
+   "t": "EUC Thrills",
+   "d": "VibezZzCoder",
+   "s": "snes",
+   "k": "game",
+   "l": "CC-BY-NC-ND-4.0",
+   "y": "2026-08-31",
+   "x": "Homebrew (ROM image) game about Electric Unicycle riding, playable on the Super Nintendo Entertainment System (via emulators or flash cartridges). Source: https://github.com/VibezZzCoder/EUC-Thrills-SNES-Edition",
+   "u": "https://github.com/VibezZzCoder/EUC-Thrills-SNES-Edition/releases/download/v1.0/euc-thrills-snes.sfc",
+   "f": "euc-thrills-snes.sfc",
+   "g": [
+    "sports"
+   ]
+  },
+  {
+   "id": "snes-gh-super-sky-fury",
+   "t": "Super Sky Fury",
+   "d": "naveedster",
+   "s": "snes",
+   "k": "game",
+   "l": "MIT",
+   "y": "2026-11-26",
+   "x": "SUPER SKY FURY: an original Mode 7 SNES flight shooter that runs on real hardware and emulators. Developed by Naveed Farbakhsh. Source: https://github.com/naveedster/super-sky-fury",
+   "u": "https://github.com/naveedster/super-sky-fury/releases/download/v1.8/super_sky_fury_v1_8.sfc",
+   "f": "super_sky_fury_v1_8.sfc",
+   "g": [
+    "shooter",
+    "action"
+   ]
+  }
+ ]
+}
