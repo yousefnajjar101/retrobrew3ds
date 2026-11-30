@@ -15,9 +15,10 @@
 #define TEX_W      512
 #define TEX_H      256
 #define FRAME_BYTES (CAM_W * CAM_H * 2) /* YUV422: 2 bytes per pixel */
-#define DECODE_EVERY 4                  /* decode every 4th frame */
-#define WAIT_NS    500000000LL          /* per-frame wait; keeps B / Cancel responsive */
-#define MAX_STALLS 6                    /* consecutive missing frames before giving up */
+#define DECODE_EVERY 2                  /* decode every 2nd new frame */
+#define WAIT_FRAME_NS 1000000000LL      /* capture thread: no frame for 1 s -> restart capture */
+#define SLOW_MS    1500                 /* main loop: show "Waiting for the camera..." */
+#define GIVE_UP_MS 8000                 /* main loop: no frame for this long -> give up */
 #define MSG_MS     3000
 
 #define CANCEL_X 96
@@ -27,9 +28,20 @@
 
 #define NOT_WEB "That QR code isn't a web address"
 
-/* static: a DMA still in flight on exit never lands in freed memory; 64-byte aligned for the
-   camera DMA (cache-line sized) */
-static u8 frame[FRAME_BYTES] __attribute__((aligned(64)));
+/* The camera keeps capturing in real time. If the next transfer isn't armed quickly, its buffer
+   overflows and it stops sending frames (on hardware this froze the picture after about a second,
+   because QR decoding in the same loop is slow). So a capture thread does nothing but re-arm
+   transfers, restart capture after a buffer error, and copy each finished frame to `shared`.
+   The main loop decodes and draws from its own copy, `frame`, at whatever pace it manages.
+   static: a DMA still in flight on exit never lands in freed memory; 64-byte aligned for the
+   camera DMA (cache-line sized). */
+static u8 dma_buf[FRAME_BYTES] __attribute__((aligned(64)));
+static u8 shared[FRAME_BYTES];
+static u8 frame[FRAME_BYTES];
+static LightLock frame_lock;
+static volatile u32 frame_seq;
+static Handle cancel_ev;
+static u32 cam_max_bytes;
 static struct quirc_code qcode;
 static struct quirc_data qdata;
 
@@ -129,6 +141,48 @@ static void cam_stop(void) {
     camExit();
 }
 
+static void restart_capture(Handle *recv) {
+    if (*recv) { svcCloseHandle(*recv); *recv = 0; }
+    CAMU_ClearBuffer(PORT_CAM1);
+    CAMU_StartCapture(PORT_CAM1);
+}
+
+static void capture_thread(void *arg) {
+    (void)arg;
+    Handle ev[3] = { cancel_ev, 0, 0 }; /* cancel, buffer error, transfer done */
+    if (R_FAILED(CAMU_GetBufferErrorInterruptEvent(&ev[1], PORT_CAM1))) ev[1] = 0;
+    for (;;) {
+        if (!ev[2] &&
+            R_FAILED(CAMU_SetReceiving(&ev[2], dma_buf, PORT_CAM1, FRAME_BYTES, (s16)cam_max_bytes))) {
+            ev[2] = 0;
+            if (svcWaitSynchronization(cancel_ev, 50 * 1000 * 1000LL) == 0) break;
+            restart_capture(&ev[2]);
+            continue;
+        }
+        s32 idx = -1;
+        Handle wait[3];
+        int nw = 0;
+        wait[nw++] = ev[0];
+        int err_i = -1, recv_i;
+        if (ev[1]) { err_i = nw; wait[nw++] = ev[1]; }
+        recv_i = nw; wait[nw++] = ev[2];
+        Result r = svcWaitSynchronizationN(&idx, wait, nw, false, WAIT_FRAME_NS);
+        if (R_FAILED(r) || idx < 0) { restart_capture(&ev[2]); continue; } /* timeout */
+        if (idx == 0) break;
+        if (idx == err_i) { restart_capture(&ev[2]); continue; }
+        if (idx == recv_i) {
+            svcCloseHandle(ev[2]);
+            ev[2] = 0;
+            LightLock_Lock(&frame_lock);
+            memcpy(shared, dma_buf, FRAME_BYTES);
+            frame_seq++;
+            LightLock_Unlock(&frame_lock);
+        }
+    }
+    if (ev[2]) svcCloseHandle(ev[2]);
+    if (ev[1]) svcCloseHandle(ev[1]);
+}
+
 static void draw_ui(C3D_Tex *tex, Tex3DS_SubTexture *sub, const char *msg) {
     ui_target_top();
     C2D_Image im = { tex, sub };
@@ -147,8 +201,7 @@ bool qr_scan(char *out, size_t n) {
     if (!out || n < 16) return false;
     out[0] = 0;
 
-    u32 max_bytes = 0;
-    if (!cam_start(&max_bytes)) {
+    if (!cam_start(&cam_max_bytes)) {
         app_status(COL_ERR, "Camera not available");
         return false;
     }
@@ -156,7 +209,21 @@ bool qr_scan(char *out, size_t n) {
     struct quirc *q = quirc_new();
     C3D_Tex tex;
     bool tex_ok = C3D_TexInit(&tex, TEX_W, TEX_H, GPU_RGB565);
-    if (!q || !tex_ok || quirc_resize(q, CAM_W, CAM_H) < 0) {
+    Thread th = NULL;
+    LightLock_Init(&frame_lock);
+    frame_seq = 0;
+    cancel_ev = 0;
+    bool ok = q && tex_ok && quirc_resize(q, CAM_W, CAM_H) >= 0 &&
+              R_SUCCEEDED(svcCreateEvent(&cancel_ev, RESET_ONESHOT));
+    if (ok) {
+        s32 prio = 0x30;
+        svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
+        /* higher priority than the main loop, same core: it preempts decoding as soon as a frame lands */
+        th = threadCreate(capture_thread, NULL, 0x4000, prio > 0x18 ? prio - 1 : prio, -2, false);
+        ok = th != NULL;
+    }
+    if (!ok) {
+        if (cancel_ev) svcCloseHandle(cancel_ev);
         if (q) quirc_destroy(q);
         if (tex_ok) C3D_TexDelete(&tex);
         cam_stop();
@@ -168,30 +235,20 @@ bool qr_scan(char *out, size_t n) {
     Tex3DS_SubTexture sub = { CAM_W, CAM_H, 0.0f, 1.0f, (float)CAM_W / TEX_W, 1.0f - (float)CAM_H / TEX_H };
 
     bool found = false;
-    int stalls = 0;
-    u32 frames = 0;
+    u32 seen = 0, frames = 0;
+    u64 last_frame = osGetTime();
     u64 msg_until = 0;
     const char *msg = NULL;
 
     while (aptMainLoop()) {
-        Handle ev = 0;
         bool got = false;
-        if (R_FAILED(CAMU_SetReceiving(&ev, frame, PORT_CAM1, FRAME_BYTES, (s16)max_bytes))) {
-            if (++stalls >= MAX_STALLS) { app_status(COL_ERR, "Camera not available"); break; }
-            svcSleepThread(50 * 1000 * 1000LL);
-            continue;
-        }
-        Result wr = svcWaitSynchronization(ev, WAIT_NS);
-        svcCloseHandle(ev);
-        if (R_FAILED(wr)) {
-            CAMU_ClearBuffer(PORT_CAM1);
-            CAMU_StartCapture(PORT_CAM1);
-            msg = "Waiting for the camera...";
-            msg_until = osGetTime() + MSG_MS;
-            if (++stalls >= MAX_STALLS) { app_status(COL_ERR, "Camera not available"); break; }
-        } else {
-            stalls = 0;
+        if (frame_seq != seen) {
+            LightLock_Lock(&frame_lock);
+            memcpy(frame, shared, FRAME_BYTES);
+            seen = frame_seq;
+            LightLock_Unlock(&frame_lock);
             got = true;
+            last_frame = osGetTime();
             if (frames++ % DECODE_EVERY == 0) {
                 int w, h;
                 uint8_t *buf = quirc_begin(q, &w, &h);
@@ -205,6 +262,10 @@ bool qr_scan(char *out, size_t n) {
                     quirc_end(q);
                 }
             }
+        } else {
+            u64 idle = osGetTime() - last_frame;
+            if (idle >= GIVE_UP_MS) { app_status(COL_ERR, "Camera not available"); break; }
+            if (idle >= SLOW_MS) { msg = "Waiting for the camera..."; msg_until = osGetTime() + MSG_MS; }
         }
 
         hidScanInput();
@@ -223,6 +284,11 @@ bool qr_scan(char *out, size_t n) {
         ui_frame_end();
     }
 
+    svcSignalEvent(cancel_ev);
+    threadJoin(th, U64_MAX);
+    threadFree(th);
+    svcCloseHandle(cancel_ev);
+    cancel_ev = 0;
     cam_stop();
     quirc_destroy(q);
     C3D_TexDelete(&tex);
