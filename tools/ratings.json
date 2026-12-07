@@ -1,13 +1,13 @@
 {
  "gb-2brownboyz_restaurant-rumble-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-2friendly": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -16,14 +16,14 @@
   "rc": null
  },
  "gb-89": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-a-clockmakers-tale": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -32,7 +32,7 @@
   "rc": 11
  },
  "gb-a-friend-in-need": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -41,14 +41,14 @@
   "rc": 13
  },
  "gb-acgb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.3,
   "rc": 15
  },
  "gb-aironium_gb-biringan": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -58,7 +58,7 @@
   "rc": null
  },
  "gb-alien-invasion": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -67,7 +67,7 @@
   "rc": null
  },
  "gb-anakitten_mario-kart-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "racing"
   ],
@@ -78,12 +78,12 @@
  "gb-ape": {
   "checked": "2026-11-30",
   "g": [],
-  "misses": 0,
+  "misses": 1,
   "r": 5.0,
   "rc": 8
  },
  "gb-apocalypse": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
@@ -94,12 +94,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.8,
   "rc": 15
  },
  "gb-arvex_x-frame": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -108,7 +108,7 @@
   "rc": null
  },
  "gb-avivbeeri_scoundrel-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -117,14 +117,14 @@
   "rc": null
  },
  "gb-badliz-the-great-strategy-roblox-theme-2006": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-bard-0__nunya": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "platformer"
@@ -134,7 +134,7 @@
   "rc": 13
  },
  "gb-bbb-studio_sokopenguin-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle",
    "rpg"
@@ -144,7 +144,7 @@
   "rc": null
  },
  "gb-beamycat_void-stranger-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -153,7 +153,7 @@
   "rc": null
  },
  "gb-beatscribe_gbbbs95": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -163,7 +163,7 @@
   "rc": 16
  },
  "gb-biotic-limit": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -172,14 +172,14 @@
   "rc": null
  },
  "gb-blackrookgames_george-demoscene": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-bluerabboot_through-the-woods-and-back": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -188,7 +188,7 @@
   "rc": null
  },
  "gb-boboplushie": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -197,21 +197,21 @@
   "rc": null
  },
  "gb-bone-finder": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-bork-paw-kisses": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-bounty-land": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg",
    "shooter"
@@ -221,7 +221,7 @@
   "rc": null
  },
  "gb-bownly_ningami-2": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -230,7 +230,7 @@
   "rc": null
  },
  "gb-boxed-in": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -240,14 +240,14 @@
   "rc": null
  },
  "gb-brainfox": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-brekstascat": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -256,7 +256,7 @@
   "rc": null
  },
  "gb-buddy-book-battle": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -265,21 +265,21 @@
   "rc": null
  },
  "gb-bugbites": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-byjustasix_pilot": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-cache-cache": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -288,7 +288,7 @@
   "rc": null
  },
  "gb-callmedj169_i-dream-of-harold-gbcompo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -297,7 +297,7 @@
   "rc": null
  },
  "gb-canight__slime-trials": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -306,21 +306,21 @@
   "rc": 5
  },
  "gb-caretaker": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-cartoon-strength__kelp-dragon": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-castle-of-sword-n-shield": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "strategy"
@@ -330,7 +330,7 @@
   "rc": null
  },
  "gb-catgoesfishing-gameboy-version": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -339,7 +339,7 @@
   "rc": null
  },
  "gb-cavern-mvm-9": {
-  "checked": "2026-11-29",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "platformer"
@@ -353,26 +353,26 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-clockclicker": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-cloudscomputing__sgb-sou-trn-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-clunkypd": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer",
    "shooter"
@@ -382,7 +382,7 @@
   "rc": null
  },
  "gb-concert-grove": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -391,7 +391,7 @@
   "rc": null
  },
  "gb-corrib75": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -400,7 +400,7 @@
   "rc": null
  },
  "gb-counterfeitfaker__road-rage": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -409,14 +409,14 @@
   "rc": null
  },
  "gb-creativenamegames_pocket-aquarium": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.0,
   "rc": 3
  },
  "gb-cuppajoe": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -425,7 +425,7 @@
   "rc": null
  },
  "gb-cupritegames__dragons-egg": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -434,7 +434,7 @@
   "rc": null
  },
  "gb-dancar__mind-controller": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -443,7 +443,7 @@
   "rc": null
  },
  "gb-dancar_puzzleboy-logic-quest": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -452,7 +452,7 @@
   "rc": null
  },
  "gb-dango-dash": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -461,7 +461,7 @@
   "rc": 5
  },
  "gb-daveduck321_block-game": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -472,12 +472,12 @@
  "gb-dawn-will-come": {
   "checked": "2026-11-30",
   "g": [],
-  "misses": 0,
+  "misses": 1,
   "r": 4.6,
   "rc": 47
  },
  "gb-decline": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -486,14 +486,14 @@
   "rc": 67
  },
  "gb-deltarune-combat-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-demekala__toko": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -502,7 +502,7 @@
   "rc": null
  },
  "gb-demolissagegames_the-sweeping-wizard": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -511,7 +511,7 @@
   "rc": null
  },
  "gb-diamaze": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -520,7 +520,7 @@
   "rc": 3
  },
  "gb-dij_d-u-b": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle",
    "music"
@@ -530,7 +530,7 @@
   "rc": null
  },
  "gb-dionofspice_living-nightmare": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -539,7 +539,7 @@
   "rc": null
  },
  "gb-diva-the-finest-girl": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "platformer"
@@ -553,19 +553,19 @@
   "g": [
    "platformer"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-dont-forget-to-smile": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.4,
   "rc": 7
  },
  "gb-doomgb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -578,12 +578,12 @@
   "g": [
    "action"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.2,
   "rc": 8
  },
  "gb-echo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -592,7 +592,7 @@
   "rc": null
  },
  "gb-eric-kenneth_wording": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -601,14 +601,14 @@
   "rc": null
  },
  "gb-feeding-time": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.0,
   "rc": 4
  },
  "gb-finally-a-quiet-place": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -617,7 +617,7 @@
   "rc": null
  },
  "gb-firefly": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -626,7 +626,7 @@
   "rc": null
  },
  "gb-fix-my-heart": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -635,7 +635,7 @@
   "rc": 36
  },
  "gb-flappy-flappy": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -644,7 +644,7 @@
   "rc": null
  },
  "gb-flightbun_millennium-gun": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -653,7 +653,7 @@
   "rc": null
  },
  "gb-founded-in-fellowship": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -662,28 +662,28 @@
   "rc": null
  },
  "gb-freind": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.8,
   "rc": 4
  },
  "gb-friend-of-the-void": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.8,
   "rc": 21
  },
  "gb-friend-quest": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-friend-switch": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "puzzle"
@@ -693,7 +693,7 @@
   "rc": null
  },
  "gb-friendly-curse": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -702,7 +702,7 @@
   "rc": null
  },
  "gb-friendly-fire": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -711,7 +711,7 @@
   "rc": null
  },
  "gb-friendly-pirates": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -720,14 +720,14 @@
   "rc": null
  },
  "gb-friendlymen": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-frogatr-ribbot_slide-quest-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "puzzle"
@@ -737,7 +737,7 @@
   "rc": null
  },
  "gb-froggo-spood-gb-showdown-2023": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -746,7 +746,7 @@
   "rc": null
  },
  "gb-fruit-pursuit": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -755,7 +755,7 @@
   "rc": 43
  },
  "gb-future": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "platformer"
@@ -765,7 +765,7 @@
   "rc": null
  },
  "gb-g-zero": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "racing"
   ],
@@ -774,14 +774,14 @@
   "rc": 10
  },
  "gb-game-boy-dnd-character-sheet": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-game-boy-wip": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -792,12 +792,12 @@
  "gb-gb-corp": {
   "checked": "2026-11-30",
   "g": [],
-  "misses": 0,
+  "misses": 1,
   "r": 4.8,
   "rc": 6
  },
  "gb-gb-footy": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "sports"
   ],
@@ -806,14 +806,14 @@
   "rc": null
  },
  "gb-gb-lunar-lander": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-gb-monhun": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
@@ -824,12 +824,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-gb-stasis": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -838,7 +838,7 @@
   "rc": null
  },
  "gb-generalgruntin_boris-yeltsin-flappy-bird": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -847,7 +847,7 @@
   "rc": null
  },
  "gb-gerry-the-friendly-ghost": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -856,7 +856,7 @@
   "rc": null
  },
  "gb-glitchytsp__exterminator": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -865,7 +865,7 @@
   "rc": null
  },
  "gb-good-luck-mrbatto": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "puzzle"
@@ -875,14 +875,14 @@
   "rc": null
  },
  "gb-goose-a-gotchi": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.3,
   "rc": 3
  },
  "gb-gortyncode__chantey-prologue": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "music"
@@ -892,7 +892,7 @@
   "rc": 7
  },
  "gb-gorzylla__mission-earth": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "platformer",
@@ -903,7 +903,7 @@
   "rc": 6
  },
  "gb-grannies": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -912,7 +912,7 @@
   "rc": null
  },
  "gb-greatfoohachi_game-boy-hero-ii": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "music"
   ],
@@ -921,7 +921,7 @@
   "rc": 4
  },
  "gb-grimmrobegames__abducted": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -930,7 +930,7 @@
   "rc": null
  },
  "gb-harlequin__automatron-gb-demake": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -939,21 +939,21 @@
   "rc": null
  },
  "gb-haunted": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-hero-guide-your-heart-concept-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-hikaris-summer-job": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -962,7 +962,7 @@
   "rc": 3
  },
  "gb-horatiofresh_megamallds": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -971,7 +971,7 @@
   "rc": null
  },
  "gb-howdyriceball_polar-peril": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -980,14 +980,14 @@
   "rc": 23
  },
  "gb-hypertechgames_where-da-jam-at": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 5.0,
   "rc": 4
  },
  "gb-i-dig-holes_cosmoctopus": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -996,21 +996,21 @@
   "rc": null
  },
  "gb-i-dig-holes_random-walk-generator": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-i-look-around": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-idk1801_archaea": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1019,7 +1019,7 @@
   "rc": null
  },
  "gb-interblocked": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1028,14 +1028,14 @@
   "rc": 4
  },
  "gb-is-relative": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-island-story": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1044,7 +1044,7 @@
   "rc": null
  },
  "gb-jackoatley_gekokujo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -1053,7 +1053,7 @@
   "rc": null
  },
  "gb-jlim_gbcompo-2025": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "racing"
   ],
@@ -1062,14 +1062,14 @@
   "rc": null
  },
  "gb-joaobapt__dungeon-master": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-joserichi__arrow-rain": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1078,7 +1078,7 @@
   "rc": null
  },
  "gb-jurassic-snap-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1087,7 +1087,7 @@
   "rc": 7
  },
  "gb-kannonblitz85_gbdoom": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -1100,12 +1100,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-kirbothedirbo_tickets": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1114,7 +1114,7 @@
   "rc": null
  },
  "gb-kristiandvd__tigertale": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1127,21 +1127,21 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-lavallure_pocketware": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
   "misses": 0,
   "r": 4.8,
-  "rc": 9
+  "rc": 10
  },
  "gb-legend-of-doge": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -1150,7 +1150,7 @@
   "rc": null
  },
  "gb-les-wet_save-maurice-dig": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -1159,7 +1159,7 @@
   "rc": null
  },
  "gb-lets-bee-friends": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1168,7 +1168,7 @@
   "rc": null
  },
  "gb-lightlytoasteddave_heartsheroes": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -1178,14 +1178,14 @@
   "rc": null
  },
  "gb-little-thief": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-lonely-house": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1194,7 +1194,7 @@
   "rc": null
  },
  "gb-long-boi": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1203,7 +1203,7 @@
   "rc": null
  },
  "gb-low-battery": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -1212,7 +1212,7 @@
   "rc": null
  },
  "gb-lucidlyes_sliding-puzzle": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1221,7 +1221,7 @@
   "rc": null
  },
  "gb-m3t4stinger_the-dark-book-and-the-crimson-phylactery-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -1231,21 +1231,21 @@
   "rc": null
  },
  "gb-macintester": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-magali-the-wiener": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-mageofcode_a-hunters-heart-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -1255,7 +1255,7 @@
   "rc": null
  },
  "gb-maresia": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -1265,7 +1265,7 @@
   "rc": null
  },
  "gb-max": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1274,7 +1274,7 @@
   "rc": null
  },
  "gb-mhgb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1283,21 +1283,21 @@
   "rc": 3
  },
  "gb-midnight-intruder": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-midterm-moments": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.8,
   "rc": 6
  },
  "gb-mindbleach__slayer-the-hawk": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1310,12 +1310,12 @@
   "g": [
    "rpg"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-monster-egg-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1328,12 +1328,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 5.0,
   "rc": 4
  },
  "gb-ms-hazels-flower-garden": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1342,7 +1342,7 @@
   "rc": null
  },
  "gb-my-friendly-little-island": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "platformer"
@@ -1356,12 +1356,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-nahu64_ninja-castle": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -1370,7 +1370,7 @@
   "rc": null
  },
  "gb-nicholasbm_the-green-knight": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -1380,7 +1380,7 @@
   "rc": null
  },
  "gb-nikku4211__7heaven": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1389,7 +1389,7 @@
   "rc": null
  },
  "gb-nilltronic_squarenose-one-shot": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1398,7 +1398,7 @@
   "rc": null
  },
  "gb-ningami": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg",
    "strategy"
@@ -1408,14 +1408,14 @@
   "rc": null
  },
  "gb-noah-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-nomoreapples__bebok": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1424,14 +1424,14 @@
   "rc": null
  },
  "gb-novasquirrel_conways-life-for-game-boy": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-numeris-oct": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1440,7 +1440,7 @@
   "rc": null
  },
  "gb-nyktv__tv-chans-great-escape-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1449,7 +1449,7 @@
   "rc": 16
  },
  "gb-office-combat": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1458,21 +1458,21 @@
   "rc": 47
  },
  "gb-one-bit-paint": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-one-day": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-orbistertius__petrophobia": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1481,7 +1481,7 @@
   "rc": 3
  },
  "gb-packri-monster": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1490,7 +1490,7 @@
   "rc": null
  },
  "gb-phil-bad-dad-games__chomp-n-stomp": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1499,7 +1499,7 @@
   "rc": 4
  },
  "gb-pigeonaut_mount-crymore": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -1508,7 +1508,7 @@
   "rc": 4
  },
  "gb-pikliz_yasukes-vacation": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -1517,7 +1517,7 @@
   "rc": null
  },
  "gb-pineapplekid": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1526,7 +1526,7 @@
   "rc": 6
  },
  "gb-pixel-ghost__lifes-too-short-gb-a-christmas-spirit-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1535,7 +1535,7 @@
   "rc": null
  },
  "gb-pixel-perfection_ninjas-way": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -1544,7 +1544,7 @@
   "rc": 13
  },
  "gb-playinstinct__ghost-of-the-arcade": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "adventure"
@@ -1554,14 +1554,14 @@
   "rc": 13
  },
  "gb-polaroid-antarctica": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-polymodus": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1570,7 +1570,7 @@
   "rc": null
  },
  "gb-porklike-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1579,7 +1579,7 @@
   "rc": 21
  },
  "gb-portal-hurdle": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -1588,7 +1588,7 @@
   "rc": null
  },
  "gb-power-bee": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -1597,14 +1597,14 @@
   "rc": null
  },
  "gb-pre-teen-wasteland": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-projectsrya__df": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1613,7 +1613,7 @@
   "rc": null
  },
  "gb-pspsps": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "music"
   ],
@@ -1622,21 +1622,21 @@
   "rc": null
  },
  "gb-queens-rising": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-quinevere__gigant-golf": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-rayslinger": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer",
    "shooter"
@@ -1646,7 +1646,7 @@
   "rc": null
  },
  "gb-redoctorok__khonsu-planet-2023": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "adventure",
@@ -1657,7 +1657,7 @@
   "rc": null
  },
  "gb-retrobitninja_bomb-tracker": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1666,7 +1666,7 @@
   "rc": null
  },
  "gb-retroreflector__banished": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1675,7 +1675,7 @@
   "rc": 3
  },
  "gb-rikoclon__source-hack": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1684,7 +1684,7 @@
   "rc": null
  },
  "gb-river-styx-round-up": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1693,7 +1693,7 @@
   "rc": 6
  },
  "gb-robot-x-slime": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -1702,7 +1702,7 @@
   "rc": null
  },
  "gb-rogersama_super-jose-dreamworld": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1711,7 +1711,7 @@
   "rc": null
  },
  "gb-roroto-sic_day-of-the-breach": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -1720,7 +1720,7 @@
   "rc": null
  },
  "gb-rqtjam": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1729,7 +1729,7 @@
   "rc": 14
  },
  "gb-rubenretro__powerball": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "adventure",
@@ -1744,7 +1744,7 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.5,
   "rc": 21
  },
@@ -1753,12 +1753,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-safe-file": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "platformer"
@@ -1773,12 +1773,12 @@
    "adventure",
    "rpg"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.7,
   "rc": 3
  },
  "gb-song-bird": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "music"
   ],
@@ -1787,7 +1787,7 @@
   "rc": 3
  },
  "gb-song-of-morus-ghostly-night": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1796,7 +1796,7 @@
   "rc": 4
  },
  "gb-spark": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1807,12 +1807,12 @@
  "gb-spiral-game-boy-music-rom": {
   "checked": "2026-11-30",
   "g": [],
-  "misses": 0,
+  "misses": 1,
   "r": 5.0,
   "rc": 3
  },
  "gb-square-fall": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -1821,7 +1821,7 @@
   "rc": null
  },
  "gb-staticlinkage__skeleton-crew": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -1830,14 +1830,14 @@
   "rc": null
  },
  "gb-stone-box": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-studio-anchor_dropblox": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1846,7 +1846,7 @@
   "rc": 3
  },
  "gb-stunner": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -1859,12 +1859,12 @@
   "g": [
    "action"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-sunnychowtheguy__kaijukaikai": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
@@ -1877,12 +1877,12 @@
    "adventure",
    "platformer"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.4,
   "rc": 156
  },
  "gb-sushi-nights": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -1891,7 +1891,7 @@
   "rc": 4
  },
  "gb-taeyukki_longing-for-life-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1900,7 +1900,7 @@
   "rc": null
  },
  "gb-takago__mask-of-majiatros": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg",
    "strategy"
@@ -1910,7 +1910,7 @@
   "rc": null
  },
  "gb-takago_desertion": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg",
    "music"
@@ -1920,7 +1920,7 @@
   "rc": null
  },
  "gb-tardigrade-nx_game-of-life-kuzushi": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "puzzle"
@@ -1930,14 +1930,14 @@
   "rc": null
  },
  "gb-tech-and-blood": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.6,
   "rc": 38
  },
  "gb-the-adventures-and-misadventures-of-three-friendly-animals-part-4": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1946,14 +1946,14 @@
   "rc": null
  },
  "gb-the-delivery-by-gallocode": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-the-forest-hero": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1962,14 +1962,14 @@
   "rc": null
  },
  "gb-the-friendly-cpu": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-the-legendary-adventure-of-buck-quickshot": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "adventure"
@@ -1979,7 +1979,7 @@
   "rc": null
  },
  "gb-the-machine": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1988,7 +1988,7 @@
   "rc": 133
  },
  "gb-the-maze": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -1997,14 +1997,14 @@
   "rc": null
  },
  "gb-the-other-alarm-clock": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-the-shelter": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2013,7 +2013,7 @@
   "rc": null
  },
  "gb-thedarktiger_crate-pusher": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2022,7 +2022,7 @@
   "rc": null
  },
  "gb-time-detective": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2031,7 +2031,7 @@
   "rc": null
  },
  "gb-timespacewarrior_temporal-lightprelude-to-hyperion": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -2041,7 +2041,7 @@
   "rc": null
  },
  "gb-tiny-grasshopper-goes-away": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -2054,12 +2054,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.7,
   "rc": 6
  },
  "gb-tlc1018__bloodmoon": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2068,7 +2068,7 @@
   "rc": null
  },
  "gb-together-alone": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -2077,7 +2077,7 @@
   "rc": null
  },
  "gb-tonywang_gbb-reversi": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -2086,7 +2086,7 @@
   "rc": null
  },
  "gb-torysciacca_bababal": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -2100,12 +2100,12 @@
    "action",
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-trollkonst__trollmother": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -2118,12 +2118,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gb-trouble-city-pocket-mission": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2132,7 +2132,7 @@
   "rc": 7
  },
  "gb-twin-peaks-meanwhile": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2141,7 +2141,7 @@
   "rc": 9
  },
  "gb-unholy-friend": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -2150,14 +2150,14 @@
   "rc": null
  },
  "gb-unstoppable-knight": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-urbanzero_bunkerboy": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "strategy"
@@ -2167,7 +2167,7 @@
   "rc": null
  },
  "gb-usurper-ghoul": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle",
    "rpg"
@@ -2177,7 +2177,7 @@
   "rc": 35
  },
  "gb-vallian88__muncher": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "platformer"
@@ -2187,7 +2187,7 @@
   "rc": null
  },
  "gb-wait-for-me": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -2196,14 +2196,14 @@
   "rc": null
  },
  "gb-warfare11_josplanet-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-what-friends-are-for": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "platformer",
@@ -2211,10 +2211,10 @@
   ],
   "misses": 0,
   "r": 4.5,
-  "rc": 32
+  "rc": 34
  },
  "gb-work-in-progress": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2223,7 +2223,7 @@
   "rc": null
  },
  "gb-wrecking-balloon": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2232,7 +2232,7 @@
   "rc": 8
  },
  "gb-wrong-way-games__sacred-meat": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2241,7 +2241,7 @@
   "rc": 4
  },
  "gb-wyrmhole": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -2250,7 +2250,7 @@
   "rc": 3
  },
  "gb-xenocide21_orion-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -2259,7 +2259,7 @@
   "rc": null
  },
  "gb-yamikurae__babau": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "strategy"
@@ -2269,7 +2269,7 @@
   "rc": 3
  },
  "gb-you-are-my-new-friend": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2278,7 +2278,7 @@
   "rc": null
  },
  "gb-zakari-games__frontiers-of-the-fallen": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "rpg"
@@ -2288,7 +2288,7 @@
   "rc": null
  },
  "gb-zanipixels__lightseeker": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2297,21 +2297,21 @@
   "rc": 19
  },
  "gb-zenzoa_piropa": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.9,
   "rc": 15
  },
  "gb-zone-booth_pizza-palace": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gb-zypher": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -2320,7 +2320,7 @@
   "rc": null
  },
  "gba-3d-snowtank-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2329,7 +2329,7 @@
   "rc": 5
  },
  "gba-3dsage_zipline-zapper": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "shooter"
@@ -2339,7 +2339,7 @@
   "rc": null
  },
  "gba-587-squadron-advance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "shooter"
@@ -2349,7 +2349,7 @@
   "rc": null
  },
  "gba-6teloiv_hive-keepers-advance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -2358,7 +2358,7 @@
   "rc": null
  },
  "gba-90soft90_wreckage": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -2367,7 +2367,7 @@
   "rc": null
  },
  "gba-a-4d-christmas": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -2376,7 +2376,7 @@
   "rc": null
  },
  "gba-a-rushed-hack-job": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2385,14 +2385,14 @@
   "rc": null
  },
  "gba-advance-demo-adventures-of-the-math-logic-club": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-aereven-advance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2406,12 +2406,12 @@
    "shooter",
    "music"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.2,
   "rc": 8
  },
  "gba-attack-on-voxelburg": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2420,7 +2420,7 @@
   "rc": null
  },
  "gba-axxxxe_hex-advance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2429,7 +2429,7 @@
   "rc": 4
  },
  "gba-bipedal-studios_galacard-advance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -2438,7 +2438,7 @@
   "rc": null
  },
  "gba-blackrookgames_super-granny-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer",
    "puzzle"
@@ -2448,14 +2448,14 @@
   "rc": null
  },
  "gba-breadmakesyoufull_gbadev-containers": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-brotherjauffre_brother-jauffres-untitled-puzzle-game": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2464,7 +2464,7 @@
   "rc": null
  },
  "gba-brush-rush": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -2473,7 +2473,7 @@
   "rc": null
  },
  "gba-bugtris": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2482,7 +2482,7 @@
   "rc": null
  },
  "gba-camo-swan_english-tea-racing": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "racing"
   ],
@@ -2491,14 +2491,14 @@
   "rc": null
  },
  "gba-cats-curse": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-chickendude_save-the-princess-rpg": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -2507,7 +2507,7 @@
   "rc": null
  },
  "gba-christopherthompsonut_paladado-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2516,14 +2516,14 @@
   "rc": null
  },
  "gba-codename-b_gba-gb-maps": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-codename-b_gba-minesweeper-6d": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2532,7 +2532,7 @@
   "rc": null
  },
  "gba-coffeepasta_witchxbullet": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -2541,7 +2541,7 @@
   "rc": null
  },
  "gba-coin-fall": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -2550,14 +2550,14 @@
   "rc": 4
  },
  "gba-collie-defence": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-colonelsalt_zoink": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle",
    "rpg"
@@ -2567,21 +2567,21 @@
   "rc": null
  },
  "gba-comboboy-v05-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-coquiman": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-covid-adventure": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2590,14 +2590,14 @@
   "rc": null
  },
  "gba-cyber-rush": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-daretosquare_dare-to-doku": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2606,7 +2606,7 @@
   "rc": null
  },
  "gba-dippy0615_gba-grand-prix": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "racing"
   ],
@@ -2615,7 +2615,7 @@
   "rc": null
  },
  "gba-dog-discoverer-2": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2624,14 +2624,14 @@
   "rc": null
  },
  "gba-dogs-game": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-dreamnoid_aereven-advance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2640,7 +2640,7 @@
   "rc": 9
  },
  "gba-drkylstein_a-betty-and-claude-cartoon": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "shooter"
@@ -2650,7 +2650,7 @@
   "rc": null
  },
  "gba-dungeon-advance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -2663,7 +2663,7 @@
   "g": [
    "rpg"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
@@ -2672,7 +2672,7 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
@@ -2681,12 +2681,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gba-escape-dhotel": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2699,12 +2699,12 @@
   "g": [
    "action"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gba-factor64_wfx": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2713,7 +2713,7 @@
   "rc": null
  },
  "gba-feline": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2722,7 +2722,7 @@
   "rc": 5
  },
  "gba-fighter19_ninja-tower": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -2731,14 +2731,14 @@
   "rc": null
  },
  "gba-fixxiefixx_pinball-simulator-2026-advanced": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-fixxiefixx_space-evangelion": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -2747,7 +2747,7 @@
   "rc": null
  },
  "gba-fliing_gba-football-league": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "sports"
   ],
@@ -2756,28 +2756,28 @@
   "rc": null
  },
  "gba-fralacticus_bata-dubnos": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-fralacticus_ounfo-tan-sispann": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-frzit_google-dino-advance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.7,
   "rc": 6
  },
  "gba-galacticinsight_healz-gba-jam": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2786,42 +2786,42 @@
   "rc": null
  },
  "gba-gba-dvd-bounce": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.7,
   "rc": 3
  },
  "gba-geburtstag": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-gerbil-space-program": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-ghost-train": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-glaciadungeon": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-gnoq": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2830,7 +2830,7 @@
   "rc": null
  },
  "gba-goldcube_cat-fish": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -2839,7 +2839,7 @@
   "rc": null
  },
  "gba-goldengba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -2848,7 +2848,7 @@
   "rc": 4
  },
  "gba-gordonshamway23_it-matters": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2857,7 +2857,7 @@
   "rc": null
  },
  "gba-gordonshamway23_zenf": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2866,7 +2866,7 @@
   "rc": null
  },
  "gba-green-memories-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "rpg"
@@ -2876,7 +2876,7 @@
   "rc": 16
  },
  "gba-grimlight": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle",
    "strategy"
@@ -2886,7 +2886,7 @@
   "rc": null
  },
  "gba-gronis93_project-pag": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "adventure",
@@ -2897,23 +2897,23 @@
   "rc": null
  },
  "gba-hell-labs_pheasant-gbajam24": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
   "misses": 0,
-  "r": 4.7,
-  "rc": 10
+  "r": 4.8,
+  "rc": 15
  },
  "gba-hero-core-gba-port": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.3,
   "rc": 3
  },
  "gba-hollowbarrel_madam": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -2922,7 +2922,7 @@
   "rc": null
  },
  "gba-ian8tor_gravity-cave": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "adventure",
@@ -2933,7 +2933,7 @@
   "rc": null
  },
  "gba-inheritors-of-the-oubliette": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -2942,7 +2942,7 @@
   "rc": 9
  },
  "gba-intjt2_sps": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -2951,7 +2951,7 @@
   "rc": null
  },
  "gba-issung_gematrix": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -2960,21 +2960,21 @@
   "rc": null
  },
  "gba-jayros-gba-video-test-cartridge": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-jeffzzq_work-life": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-jeremyelkayam_globlins": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -2983,7 +2983,7 @@
   "rc": null
  },
  "gba-joaobapt_rushed-adventure": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -2992,14 +2992,14 @@
   "rc": null
  },
  "gba-kankandara-no-moriforest-of-the-kankandara": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-kimiyoribaka_trials-of-chaos": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -3008,7 +3008,7 @@
   "rc": null
  },
  "gba-klokpack6ix_gamepack6ix": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3017,7 +3017,7 @@
   "rc": null
  },
  "gba-knight-owls": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -3026,21 +3026,21 @@
   "rc": null
  },
  "gba-knyttle-screen": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-koutarou_rsim": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-lane": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -3049,7 +3049,7 @@
   "rc": null
  },
  "gba-last-leaves-of-hilserre": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -3058,7 +3058,7 @@
   "rc": null
  },
  "gba-lau-gurpil": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "racing"
   ],
@@ -3069,12 +3069,12 @@
  "gba-legend-of-holy-sword": {
   "checked": "2026-11-30",
   "g": [],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gba-lipucka_mordoboy-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3083,7 +3083,7 @@
   "rc": null
  },
  "gba-lro": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3092,7 +3092,7 @@
   "rc": 29
  },
  "gba-luife_happy-dawn": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -3101,7 +3101,7 @@
   "rc": 11
  },
  "gba-menaced_gba-survivors": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3110,7 +3110,7 @@
   "rc": null
  },
  "gba-meteorain-gba-jam-2021": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3119,21 +3119,21 @@
   "rc": null
  },
  "gba-mineboyadvance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-minesweeper-battle": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-mtthgn_sun-rise": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -3142,28 +3142,28 @@
   "rc": null
  },
  "gba-necropolis": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.4,
   "rc": 5
  },
  "gba-nicolejorn_sook": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-night-duty": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-nostabyte_xo89": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3172,7 +3172,7 @@
   "rc": null
  },
  "gba-notenogram": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3181,7 +3181,7 @@
   "rc": 4
  },
  "gba-nowgames_tower-of-life": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -3190,28 +3190,28 @@
   "rc": null
  },
  "gba-nuclear-love": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.8,
   "rc": 4
  },
  "gba-one-coin-arcade": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-one-line-draw": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-origamiscienceguy_forever-witch-fighter-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle",
    "strategy"
@@ -3221,7 +3221,7 @@
   "rc": null
  },
  "gba-origamiscienceguy_galactic-quest": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -3230,7 +3230,7 @@
   "rc": null
  },
  "gba-p34r_gba-asteroids": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3239,7 +3239,7 @@
   "rc": null
  },
  "gba-pathfinder-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -3248,7 +3248,7 @@
   "rc": null
  },
  "gba-pliko": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "adventure"
@@ -3258,7 +3258,7 @@
   "rc": null
  },
  "gba-plourples_banans-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3267,7 +3267,7 @@
   "rc": null
  },
  "gba-pogosaur_oggo-boggo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3280,12 +3280,12 @@
   "g": [
    "shooter"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gba-pyro-pyro_sekhmets-playground": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3296,19 +3296,19 @@
  "gba-pyrochromeitch_raiseapet": {
   "checked": "2026-11-30",
   "g": [],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gba-quantum-sruvival": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-rodrigocard_aurora-mission": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer",
    "shooter"
@@ -3318,7 +3318,7 @@
   "rc": null
  },
  "gba-romw314_pixeltower26-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -3327,7 +3327,7 @@
   "rc": null
  },
  "gba-saraitakemoto_pinball-galaxy-demo-ver": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "sports"
   ],
@@ -3336,7 +3336,7 @@
   "rc": null
  },
  "gba-sassafras-the-game": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "platformer"
@@ -3346,14 +3346,14 @@
   "rc": null
  },
  "gba-sawyers-stories-time-for-the-chickens-to-go-to-sleep": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-setsquare_damage-report": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3362,7 +3362,7 @@
   "rc": null
  },
  "gba-setsquare_dungeon-tactics": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -3371,7 +3371,7 @@
   "rc": null
  },
  "gba-sfiera_spindown": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3380,14 +3380,14 @@
   "rc": null
  },
  "gba-sips": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.6,
   "rc": 24
  },
  "gba-soingamedev_tiny-relic-quest-gba-edition": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "shooter"
@@ -3397,7 +3397,7 @@
   "rc": null
  },
  "gba-solar-guard": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "shooter"
@@ -3407,7 +3407,7 @@
   "rc": null
  },
  "gba-songoku2000_bumper-neko-arena": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "racing"
   ],
@@ -3416,42 +3416,42 @@
   "rc": null
  },
  "gba-songoku2000_butano-sprite-tool": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-songoku2000_butano-traduction-converter": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-space-times-draft": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-spino-spaghetti_farts": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-ss6playerforgba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-staticlinkage_sleep-paradox": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "rpg"
@@ -3461,42 +3461,42 @@
   "rc": null
  },
  "gba-stick-kicker": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-stuck-pixel-studio_knock-time": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-tarsi_cozy-arcade-redemption-game-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-thanx-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-the-axe": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-the-dharex_nave-gba2": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -3505,14 +3505,14 @@
   "rc": null
  },
  "gba-the-enchanted-place": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.8,
   "rc": 5
  },
  "gba-the-purple-night": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -3521,14 +3521,14 @@
   "rc": null
  },
  "gba-the-tree-outside-my-window": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-thedarknessuser_spelunky-gba": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -3537,7 +3537,7 @@
   "rc": null
  },
  "gba-thetomaspat_booster-bot": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3546,7 +3546,7 @@
   "rc": null
  },
  "gba-ticolol_doom-escaping": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3555,7 +3555,7 @@
   "rc": null
  },
  "gba-tigermoth": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -3564,7 +3564,7 @@
   "rc": null
  },
  "gba-tito888_wizard-battle": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -3573,7 +3573,7 @@
   "rc": null
  },
  "gba-tjlb_gba-bounce-dungeon": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3582,7 +3582,7 @@
   "rc": null
  },
  "gba-toadally-awesome": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3591,28 +3591,28 @@
   "rc": null
  },
  "gba-tremblay-island": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.7,
   "rc": 3
  },
  "gba-untitled-volleyball-game": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-valconiglio_map-gen": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-vhaugan_sleepyheads": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -3621,7 +3621,7 @@
   "rc": null
  },
  "gba-viidev_elementary": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3630,7 +3630,7 @@
   "rc": null
  },
  "gba-voxel_game-boy-advance-quokka-wokka": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -3639,7 +3639,7 @@
   "rc": null
  },
  "gba-wanderinghobo_forever-rpg": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -3648,7 +3648,7 @@
   "rc": null
  },
  "gba-warii": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -3657,7 +3657,7 @@
   "rc": null
  },
  "gba-warplogic_gamepak-joyride": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3670,19 +3670,19 @@
   "g": [
    "strategy"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gba-wip-title-screen": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gba-xanthus_ballidarity-forever": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3695,12 +3695,12 @@
   "g": [
    "puzzle"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gba-xerokimo_gba-cnake": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
@@ -3711,7 +3711,7 @@
   "g": [
    "puzzle"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.8,
   "rc": 5
  },
@@ -3720,7 +3720,7 @@
   "g": [
    "action"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
@@ -3729,12 +3729,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gba-zartan917_i": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3743,7 +3743,7 @@
   "rc": null
  },
  "gbc-atop-the-witchs-tower-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3752,7 +3752,7 @@
   "rc": 5
  },
  "gbc-benjelter_ormblok": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3761,7 +3761,7 @@
   "rc": 62
  },
  "gbc-billgamesh_gilgamesh-enkidu-and-the-netherworld": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -3770,7 +3770,7 @@
   "rc": null
  },
  "gbc-buzzy56_devils-dance": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "music"
   ],
@@ -3779,7 +3779,7 @@
   "rc": 4
  },
  "gbc-chagas12_augury": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
@@ -3788,12 +3788,12 @@
  "gbc-chagas12_dont-cross-the-bridge": {
   "checked": "2026-11-30",
   "g": [],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gbc-claytheturtle_cosmo-command-gb-compo-2025": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter"
   ],
@@ -3802,7 +3802,7 @@
   "rc": 10
  },
  "gbc-distractedcoder_luigi-mansion-gameboy-demake": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3811,7 +3811,7 @@
   "rc": 5
  },
  "gbc-dreadhollow-gbc": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -3824,12 +3824,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": 4.9,
   "rc": 30
  },
  "gbc-eric-kenneth_submachine-gbc": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "puzzle"
@@ -3839,7 +3839,7 @@
   "rc": null
  },
  "gbc-extremejay_fatal-error-jazz": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "platformer"
@@ -3849,7 +3849,7 @@
   "rc": null
  },
  "gbc-fingerflinger_spaceballs": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3858,7 +3858,7 @@
   "rc": null
  },
  "gbc-gerardodce_grimoire-rush": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3867,7 +3867,7 @@
   "rc": 3
  },
  "gbc-gerzytet_race-for-the-ps9": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3876,7 +3876,7 @@
   "rc": null
  },
  "gbc-hwilson_ccex": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3889,12 +3889,12 @@
   "g": [
    "adventure"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gbc-jordanly_the-elder-scrolls-travels-morrowind": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -3903,14 +3903,14 @@
   "rc": 33
  },
  "gbc-kittyn_goodluckbaby": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 5.0,
   "rc": 7
  },
  "gbc-lamenth_legally-distinct-archeologist": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "platformer"
@@ -3920,7 +3920,7 @@
   "rc": null
  },
  "gbc-leanart_kuli": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3929,7 +3929,7 @@
   "rc": null
  },
  "gbc-lmkdots_sheepsplit": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action"
   ],
@@ -3938,7 +3938,7 @@
   "rc": null
  },
  "gbc-messiahm_civ-gb": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "strategy"
   ],
@@ -3947,14 +3947,14 @@
   "rc": null
  },
  "gbc-nilltronic_bubblewrap-rom-for-game-boy-color": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gbc-plyr0_qulqy": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -3963,7 +3963,7 @@
   "rc": null
  },
  "gbc-protopixel_project-gear": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "action",
    "platformer"
@@ -3973,28 +3973,28 @@
   "rc": null
  },
  "gbc-psyopsstudio_pet-jam-gbcompo-demo": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gbc-quinevere_point-diver": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
   "rc": null
  },
  "gbc-rikoclon_frontrooms-normalities": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": 4.0,
   "rc": 3
  },
  "gbc-smokingjacket_bram-stokers-renfield-simulator-2000": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [],
   "misses": 0,
   "r": null,
@@ -4006,12 +4006,12 @@
    "action",
    "racing"
   ],
-  "misses": 0,
+  "misses": 1,
   "r": null,
   "rc": null
  },
  "gbc-spicyfuse_god-destroyer-2": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure"
   ],
@@ -4020,7 +4020,7 @@
   "rc": 10
  },
  "gbc-syfartistry_memory-loop": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "puzzle"
   ],
@@ -4029,7 +4029,7 @@
   "rc": null
  },
  "gbc-syfartistry_memory-palace": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "adventure",
    "puzzle"
@@ -4039,7 +4039,7 @@
   "rc": null
  },
  "gbc-trollkonst_peasant-republic": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "rpg"
   ],
@@ -4048,7 +4048,7 @@
   "rc": null
  },
  "gbc-videogamestorytime_fortune-and-glory": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
@@ -4057,7 +4057,7 @@
   "rc": 12
  },
  "gbc-zartan917_beat-the-sniper": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "shooter",
    "music"
@@ -4067,7 +4067,7 @@
   "rc": null
  },
  "gbc-zeichigames_saint-seiya-el-regreso-del-fnix-gbc": {
-  "checked": "2026-11-30",
+  "checked": "2026-12-07",
   "g": [
    "platformer"
   ],
